@@ -1,57 +1,70 @@
 import ConnectionStatus from '../components/ConnectionStatus';
 import { useCallback, useEffect, useState } from 'react';
-import { RefreshCw } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import Brand from '../components/Brand';
 import Empty from '../components/Empty';
 import CasePanel from '../features/review/CasePanel';
-import DriverBoard from '../features/driver/DriverBoard';
 import StopList from '../features/stops/StopList';
-import { api, errorText, windowLabel } from '../lib/api';
+import { api, driverLink, errorText, windowLabel } from '../lib/api';
 import type { Health, Stops } from '../types/delivery';
 import { confirmedSnapshot, useCachedRecord } from '../hooks/useCachedRecord';
 
-function TopBar({ data, health }: { data: Stops | null; health: Health | null }) {
-  const neighborhoods = data
-    ? [...new Set([...data.stops, ...data.completed].map((d) => d.neighborhood))].join('–')
-    : '';
+function TopBar({
+  data,
+  health,
+  status,
+}: {
+  data: Stops | null;
+  health: Health | null;
+  status: React.ReactNode;
+}) {
   return (
     <header className="top-bar">
       <Brand />
       {data && (
-        <dl className="top-facts">
-          <div>
-            <dt>Service date</dt>
-            <dd className="num">
-              {new Date(data.service_date + 'T12:00:00').toLocaleDateString(undefined, {
-                weekday: 'short',
-                day: 'numeric',
-                month: 'short',
-              })}
-            </dd>
-          </div>
-          <div>
-            <dt>Hub</dt>
-            <dd>
-              {data.driver.city}
-              {neighborhoods && ` · ${neighborhoods}`}
-            </dd>
-          </div>
-          <div>
-            <dt>Driver</dt>
-            <dd>{data.driver.name}</dd>
-          </div>
-          <div>
-            <dt>Shift</dt>
-            <dd className="num">{windowLabel(data.driver.shift_start, data.driver.shift_end)}</dd>
-          </div>
-        </dl>
+        <p className="top-day">
+          {data.driver.city} ·{' '}
+          <span className="num">
+            {new Date(data.service_date + 'T12:00:00').toLocaleDateString(undefined, {
+              weekday: 'short',
+              day: 'numeric',
+              month: 'short',
+            })}
+          </span>{' '}
+          · {data.driver.name}{' '}
+          <span className="num muted">
+            {windowLabel(data.driver.shift_start, data.driver.shift_end)}
+          </span>
+        </p>
       )}
-      <p className="ai-status">
-        <span className={`dot ${health?.ai_configured ? 'dot-on' : ''}`} aria-hidden="true" />
-        {health?.ai_configured
-          ? 'Replies are read automatically · staff confirm every fact'
-          : 'Automatic reading is off · review replies manually'}
-      </p>
+      <div className="top-end">
+        <span
+          className="ai-status"
+          title={
+            health?.ai_configured
+              ? 'Replies are read automatically. Staff confirm every fact.'
+              : 'Automatic reading is off. Add facts from replies yourself.'
+          }
+        >
+          <span className={`dot ${health?.ai_configured ? 'dot-on' : ''}`} aria-hidden="true" />
+          {health?.ai_configured ? 'Auto-reading on' : 'Auto-reading off'}
+        </span>
+        {status}
+        {data?.driver_token && (
+          <a
+            className="btn btn-small"
+            href={driverLink(data.driver_token)}
+            target="_blank"
+            rel="noreferrer"
+          >
+            Driver page
+            <ArrowUpRight size={14} />
+          </a>
+        )}
+        <a className="btn btn-ghost btn-small" href="/">
+          New example
+        </a>
+      </div>
     </header>
   );
 }
@@ -63,10 +76,7 @@ export default function Operations({ token }: { token: string }) {
   const [health, setHealth] = useState<Health | null>(null);
   const [selected, setSelected] = useState('');
   const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [view, setView] = useState<'review' | 'driver'>('review');
   const refresh = useCallback(async () => {
-    setBusy(true);
     setError('');
     try {
       const next = await api<Stops>('/api/operations/stops', token);
@@ -75,12 +85,17 @@ export default function Operations({ token }: { token: string }) {
         stops: next.stops.map(confirmedSnapshot),
         completed: next.completed.map(confirmedSnapshot),
       });
-      setSelected((old) => old || next.stops[0]?.id || next.completed[0]?.id || '');
+      setSelected(
+        (old) =>
+          old ||
+          next.stops.find((d) => d.pending)?.id ||
+          next.stops[0]?.id ||
+          next.completed[0]?.id ||
+          '',
+      );
     } catch (e) {
       markStale();
       setError(errorText(e));
-    } finally {
-      setBusy(false);
     }
   }, [token, saveFresh, markStale]);
   useEffect(() => {
@@ -104,48 +119,18 @@ export default function Operations({ token }: { token: string }) {
   }, [selected, all]);
   return (
     <div className="ops">
-      <TopBar data={data} health={health} />
-      <div className="ops-bar">
-        <div className="view-tabs" role="tablist" aria-label="Operations views">
-          <button
-            role="tab"
-            id="review-tab"
-            aria-controls="review-panel"
-            aria-selected={view === 'review'}
-            onClick={() => setView('review')}
-          >
-            Case review
-          </button>
-          <button
-            role="tab"
-            id="driver-tab"
-            aria-controls="driver-panel"
-            aria-selected={view === 'driver'}
-            onClick={() => setView('driver')}
-          >
-            Driver stop list
-          </button>
-        </div>
-        <div className="ops-bar-end">
+      <TopBar
+        data={data}
+        health={health}
+        status={
           <ConnectionStatus
             ready={readyToWrite}
             online={online}
             savedAt={savedAt}
             onRefresh={() => void refresh()}
           />
-          <button
-            className="btn btn-ghost btn-small"
-            onClick={() => void refresh()}
-            disabled={busy}
-          >
-            <RefreshCw size={14} />
-            {busy ? 'Refreshing…' : 'Refresh'}
-          </button>
-          <a className="btn btn-ghost btn-small" href="/">
-            New example
-          </a>
-        </div>
-      </div>
+        }
+      />
       {error && (
         <div className="notice notice-error" role="alert">
           {error}
@@ -156,56 +141,37 @@ export default function Operations({ token }: { token: string }) {
           Opening the shared delivery records…
         </div>
       )}
-      {data &&
-        (view === 'driver' ? (
-          <div id="driver-panel" role="tabpanel" aria-labelledby="driver-tab">
-            <DriverBoard
-              data={data}
-              token={token}
-              onChanged={refresh}
-              readOnly={!readyToWrite}
-              onReview={(id) => {
-                setSelected(id);
-                setView('review');
-              }}
-            />
-          </div>
-        ) : (
-          <div id="review-panel" role="tabpanel" aria-labelledby="review-tab" className="desk">
-            <StopList data={data} selected={selected} onSelect={setSelected} />
-            <div className="case-area">
-              {delivery ? (
-                readyToWrite ? (
-                  <CasePanel
-                    key={selected}
-                    token={token}
-                    deliveryId={selected}
-                    onChanged={refresh}
-                  />
-                ) : (
-                  <div className="panel section-body">
-                    <span className="label">Saved confirmed record</span>
-                    <h2>
-                      {delivery.reference} · {delivery.customer_name}
-                    </h2>
-                    <p>{delivery.address}</p>
-                    <strong className="num">
-                      {windowLabel(delivery.accepted_start, delivery.accepted_end)}
-                    </strong>
-                    <p className="driver-note">
-                      {delivery.driver_note || 'No additional instructions confirmed.'}
-                    </p>
-                    <p className="fine-print">
-                      Refresh the shared record before reviewing proposals or making decisions.
-                    </p>
-                  </div>
-                )
+      {data && (
+        <div className="desk">
+          <StopList data={data} selected={selected} onSelect={setSelected} />
+          <div className="case-area">
+            {delivery ? (
+              readyToWrite ? (
+                <CasePanel key={selected} token={token} deliveryId={selected} onChanged={refresh} />
               ) : (
-                <Empty title="Choose a delivery" />
-              )}
-            </div>
+                <div className="panel section-body">
+                  <span className="label">Saved confirmed record</span>
+                  <h2>
+                    {delivery.reference} · {delivery.customer_name}
+                  </h2>
+                  <p>{delivery.address}</p>
+                  <strong className="num">
+                    {windowLabel(delivery.accepted_start, delivery.accepted_end)}
+                  </strong>
+                  <p className="driver-note">
+                    {delivery.driver_note || 'No additional instructions confirmed.'}
+                  </p>
+                  <p className="fine-print">
+                    Refresh the shared record before reviewing proposals or making decisions.
+                  </p>
+                </div>
+              )
+            ) : (
+              <Empty title="Choose a delivery" />
+            )}
           </div>
-        ))}
+        </div>
+      )}
     </div>
   );
 }

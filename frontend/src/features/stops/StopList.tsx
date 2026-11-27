@@ -1,43 +1,56 @@
 import { windowLabel } from '../../lib/api';
 import type { Delivery, Stops } from '../../types/delivery';
 
-function stopState(d: Delivery) {
-  if (d.status === 'delivered') return <span className="chip chip-ok">Delivered</span>;
-  if (d.window_requests.some((w) => w.state === 'pending'))
-    return <span className="chip chip-warn">Window request</span>;
-  if (d.pending) return <span className="chip chip-warn">Reply to review</span>;
-  return null;
+function reason(d: Delivery) {
+  if (d.window_requests.some((w) => w.state === 'pending')) return 'Time to agree';
+  return 'Reply to check';
 }
 
-function StopRow({
-  delivery: d,
+function Group({
+  title,
+  stops,
   selected,
   onSelect,
+  attention = false,
 }: {
-  delivery: Delivery;
-  selected: boolean;
-  onSelect: () => void;
+  title: string;
+  stops: Delivery[];
+  selected: string;
+  onSelect: (id: string) => void;
+  attention?: boolean;
 }) {
+  if (!stops.length) return null;
   return (
-    <li>
-      <button
-        className={`stop-row ${selected ? 'selected' : ''} ${d.status === 'delivered' ? 'done' : ''}`}
-        onClick={onSelect}
-        aria-current={selected ? 'true' : undefined}
-      >
-        <span className="num">
-          {d.accepted_start === null ? 'No window' : windowLabel(d.accepted_start, d.accepted_end)}
-        </span>
-        <strong>{d.customer_name}</strong>
-        <small>
-          <span className="num">{d.reference}</span>
-          {stopState(d) ?? <span className="stop-place">{d.neighborhood}</span>}
-        </small>
-      </button>
-    </li>
+    <>
+      <h3 className="stop-group label">
+        {title} · {stops.length}
+      </h3>
+      <ol className="stop-list">
+        {stops.map((d) => (
+          <li key={d.id}>
+            <button
+              className={`stop-row ${selected === d.id ? 'selected' : ''} ${d.status === 'delivered' ? 'done' : ''}`}
+              onClick={() => onSelect(d.id)}
+              aria-current={selected === d.id ? 'true' : undefined}
+            >
+              <span className="num">
+                {d.accepted_start === null
+                  ? 'Any time'
+                  : windowLabel(d.accepted_start, d.accepted_end)}
+              </span>
+              <strong>{d.customer_name}</strong>
+              <small>
+                {attention ? <span className="chip chip-warn">{reason(d)}</span> : d.neighborhood}
+              </small>
+            </button>
+          </li>
+        ))}
+      </ol>
+    </>
   );
 }
 
+/** Stops that need staff come first; everything else stays out of the way. */
 export default function StopList({
   data,
   selected,
@@ -47,40 +60,14 @@ export default function StopList({
   selected: string;
   onSelect: (id: string) => void;
 }) {
-  const review = data.stops.filter((d) => d.pending).length;
+  const needs = data.stops.filter((d) => d.pending);
+  const rest = data.stops.filter((d) => !d.pending);
   return (
-    <section className="panel stop-panel" aria-labelledby="stops-heading">
-      <div className="panel-heading">
-        <h2 id="stops-heading">Stops</h2>
-        <span className="counter">
-          {data.stops.length} open{review ? ` · ${review} to review` : ''}
-        </span>
-      </div>
-      <ol className="stop-list">
-        {data.stops.map((d) => (
-          <StopRow
-            key={d.id}
-            delivery={d}
-            selected={selected === d.id}
-            onSelect={() => onSelect(d.id)}
-          />
-        ))}
-      </ol>
-      {data.completed.length > 0 && (
-        <>
-          <h3 className="stop-group label">Done · {data.completed.length}</h3>
-          <ol className="stop-list">
-            {data.completed.map((d) => (
-              <StopRow
-                key={d.id}
-                delivery={d}
-                selected={selected === d.id}
-                onSelect={() => onSelect(d.id)}
-              />
-            ))}
-          </ol>
-        </>
-      )}
-    </section>
+    <nav className="panel stop-panel" aria-label="Stops">
+      {!needs.length && <p className="stop-clear">Nothing needs you right now.</p>}
+      <Group title="Needs you" stops={needs} selected={selected} onSelect={onSelect} attention />
+      <Group title="Other stops" stops={rest} selected={selected} onSelect={onSelect} />
+      <Group title="Delivered" stops={data.completed} selected={selected} onSelect={onSelect} />
+    </nav>
   );
 }
