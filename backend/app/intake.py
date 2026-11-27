@@ -1,6 +1,6 @@
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, HTTPException, Response
+from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import AwareDatetime, BaseModel, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -8,6 +8,7 @@ from sqlalchemy.exc import IntegrityError
 from .access import CustomerDelivery, StaffRun, staff_delivery
 from .dependencies import SessionDep
 from .models import CaseEvent, Fact, Message, utcnow
+from .pipeline import interpret_message
 from .views import delivery_view, fact_view, iso
 
 router = APIRouter(prefix="/api")
@@ -90,9 +91,16 @@ def save_reply(session, delivery, payload, source="customer", original_sent_at=N
 
 @router.post("/customer/messages")
 def customer_reply(
-    payload: ReplyInput, delivery: CustomerDelivery, session: SessionDep, response: Response
+    payload: ReplyInput,
+    delivery: CustomerDelivery,
+    session: SessionDep,
+    response: Response,
+    request: Request,
 ):
     message, duplicate = save_reply(session, delivery, payload)
+    if not duplicate:
+        interpret_message(request.app, message.id)
+        session.refresh(message)
     response.status_code = 200 if duplicate else 201
     return {**message_view(message), "duplicate": duplicate}
 
@@ -107,12 +115,20 @@ def customer_messages(delivery: CustomerDelivery, session: SessionDep):
 
 @router.post("/operations/deliveries/{delivery_id}/messages")
 def paste_reply(
-    delivery_id: str, payload: PastedReply, run: StaffRun, session: SessionDep, response: Response
+    delivery_id: str,
+    payload: PastedReply,
+    run: StaffRun,
+    session: SessionDep,
+    response: Response,
+    request: Request,
 ):
     delivery = staff_delivery(delivery_id, run, session)
     message, duplicate = save_reply(
         session, delivery, payload, payload.source, payload.original_sent_at
     )
+    if not duplicate:
+        interpret_message(request.app, message.id)
+        session.refresh(message)
     response.status_code = 200 if duplicate else 201
     return {**message_view(message), "duplicate": duplicate}
 
