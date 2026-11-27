@@ -2,8 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { BrandMark } from '../components/Brand';
 import ConnectionStatus from '../components/ConnectionStatus';
-import CasePanel from '../features/review/CasePanel';
 import Board from '../features/board/Board';
+import DeliveryForm from '../features/board/DeliveryForm';
 import ListView from '../features/board/ListView';
 import { stageOf } from '../features/board/stages';
 import { api, driverLink, errorText } from '../lib/api';
@@ -78,6 +78,11 @@ export default function Operations({ token }: { token: string }) {
           .includes(q)) &&
       (!todoOnly || stageOf(d) === 'to_approve'),
   );
+  function step(by: number) {
+    const list = shown.length ? shown : all;
+    const at = list.findIndex((d) => d.id === open);
+    setOpen(list[(at + by + list.length) % list.length].id);
+  }
   return (
     <div className="office-app">
       <header className="navbar">
@@ -144,6 +149,23 @@ export default function Operations({ token }: { token: string }) {
               <strong>
                 {current.reference} {current.customer_name}
               </strong>
+              <span className="pager num">
+                {Math.max(1, shown.findIndex((d) => d.id === current.id) + 1)} / {shown.length}
+                <button
+                  aria-label="Previous delivery"
+                  onClick={() => step(-1)}
+                  disabled={shown.length < 2}
+                >
+                  ‹
+                </button>
+                <button
+                  aria-label="Next delivery"
+                  onClick={() => step(1)}
+                  disabled={shown.length < 2}
+                >
+                  ›
+                </button>
+              </span>
             </>
           ) : (
             <strong>Deliveries</strong>
@@ -229,10 +251,11 @@ export default function Operations({ token }: { token: string }) {
         {data &&
           (current ? (
             readyToWrite ? (
-              <CasePanel
+              <DeliveryForm
                 key={current.id}
                 token={token}
                 deliveryId={current.id}
+                stage={stageOf(current)}
                 onChanged={refresh}
               />
             ) : (

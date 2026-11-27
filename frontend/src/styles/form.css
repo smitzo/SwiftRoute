@@ -1,0 +1,351 @@
+/* Delivery record: header actions and stage bar, then the sheet beside the messages. */
+.record {
+  display: grid;
+  gap: 12px;
+}
+.record-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 16px;
+}
+.statusbar {
+  display: flex;
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+.statusbar span {
+  padding: 5px 14px 5px 18px;
+  margin-left: -1px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font-size: var(--type-xs);
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 0 100%, 8px 50%);
+}
+.statusbar span:first-child {
+  padding-left: 12px;
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 0 100%);
+}
+.statusbar span.on {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+.pager {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 12px;
+  font-size: var(--type-xs);
+  color: var(--muted);
+}
+.pager button {
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.record-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 380px);
+  gap: 14px;
+  align-items: start;
+}
+.sheet {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  padding: 18px 20px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+.sheet h1 {
+  font-size: 1.375rem;
+}
+.fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 24px;
+  margin: 0;
+}
+.fields div {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  gap: 8px;
+  font-size: var(--type-small);
+}
+.fields dt {
+  color: var(--muted);
+  font-size: var(--type-xs);
+  font-weight: 600;
+  padding-top: 2px;
+}
+.fields dd {
+  margin: 0;
+}
+.alert {
+  padding: 10px 12px;
+  background: var(--warn-soft);
+  font-size: var(--type-small);
+}
+.alert q {
+  quotes: '“' '”';
+}
+.group {
+  display: grid;
+  gap: 8px;
+}
+.group-title {
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: var(--type-xs);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 3px 2px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: var(--type-small);
+  font-weight: 500;
+  transition: border-color 0.15s;
+}
+.chip > span {
+  display: grid;
+}
+.chip small {
+  color: var(--bad);
+  font-weight: 400;
+  font-size: var(--type-xs);
+}
+.chip.lit {
+  border-color: var(--ink);
+}
+.chip.blocked {
+  border-style: dashed;
+}
+.chip.question {
+  color: var(--muted);
+  font-weight: 400;
+}
+.chip button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--muted);
+}
+.chip button:hover:not(:disabled) {
+  background: var(--sunken);
+  color: var(--ink);
+}
+.chip button:disabled {
+  opacity: 0.35;
+}
+.chip .yes {
+  color: var(--accent);
+}
+.hint {
+  font-size: var(--type-small);
+  color: var(--warn);
+}
+.note {
+  display: grid;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line-strong);
+}
+.note ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-weight: 500;
+}
+.note li {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: start;
+}
+.note li::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  margin-top: 8px;
+  background: var(--ink);
+}
+.note .text-button {
+  font-size: var(--type-xs);
+  color: var(--muted);
+}
+.add-line {
+  display: flex;
+  gap: 6px;
+}
+.add-line input {
+  flex: 1;
+  min-width: 0;
+  min-height: 32px;
+  border-width: 0 0 1px;
+  border-radius: 0;
+  padding: 4px 2px;
+}
+
+/* Messages beside the record */
+.chatter {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  min-width: 0;
+}
+.msgs {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.msg {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  gap: 8px;
+}
+.avatar-lg {
+  width: 30px;
+  height: 30px;
+  font-size: 0.6875rem;
+}
+.msg-body {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.msg-head {
+  font-size: var(--type-xs);
+  color: var(--muted);
+}
+.msg-head b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.bubble {
+  padding: 8px 10px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  font-size: var(--type-body);
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.bubble mark {
+  background: var(--mark);
+  color: inherit;
+  padding: 1px 2px;
+  border-radius: 1px;
+}
+.bubble mark.lit {
+  background: var(--mark-strong);
+}
+.bubble mark.used {
+  background: var(--accent-soft);
+}
+.bubble mark.dropped {
+  background: transparent;
+  text-decoration: line-through;
+  text-decoration-color: var(--line-strong);
+}
+.msg-state {
+  font-size: var(--type-xs);
+  color: var(--muted);
+}
+.msg-body .text-button {
+  justify-self: start;
+  font-size: var(--type-xs);
+}
+
+@media (max-width: 1000px) {
+  .record-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .statusbar {
+    margin-left: 0;
+  }
+}
+@media (max-width: 600px) {
+  .fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .statusbar span {
+    padding: 4px 10px 4px 14px;
+  }
+}
+
+.chatter > .actions {
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.copy-field {
+  font-size: var(--type-xs);
+}
+.paste {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+.msg-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+}
+.msg-actions:empty {
+  display: none;
+}
+.msg {
+  margin-block: 6px;
+}
+.msgs .log {
+  padding-left: 38px;
+  line-height: 1.4;
+  font-size: var(--type-xs);
+  color: var(--muted);
+}
+.msgs .log time {
+  margin-right: 4px;
+}
+.inline-field {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.inline-field input {
+  width: auto;
+  min-height: 28px;
+  padding: 2px 6px;
+  font-size: var(--type-xs);
+}
