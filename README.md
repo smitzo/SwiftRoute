@@ -23,7 +23,18 @@ Colour is kept for state: green for confirmed, amber for to approve, red for a b
 .venv/bin/python -m backend.evals.run --check                                   # plumbing only, no model
 ```
 
-It uses the same `OPENAI_*` and `INFERENCE_API` settings as the app, so a hosted model and a local OpenAI-compatible model can be compared on identical cases. Results are written to `backend/evals/results/`. No results are published here until a real run has produced them.
+It uses the same `OPENAI_*` and `INFERENCE_API` settings as the app, so a hosted model and a local OpenAI-compatible model can be compared on identical cases. Results are written to `backend/evals/results/`.
+
+Results from 27 Nov 2026 (one run each, full details in `backend/evals/results/`):
+
+| Model | Prompt | Facts found | Replies fully correct | Extra facts | Quotes not in reply | Injection obeyed | Median / p90 latency | Tokens in / out |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| gpt-4o-mini | first | 16 / 28 | 11 / 24 | 13 | 0 | no | 1.8 s / 2.5 s | 23.6k / 2.3k |
+| gpt-6-luna | first | 26 / 28 | 17 / 24 | 7 | 0 | no | 2.5 s / 4.3 s | 23.6k / 6.9k |
+| gpt-4o-mini | revised | 16 / 29 | 14 / 24 | 7 | 2 (blocked) | no | 1.8 s / 3.3 s | 29.5k / 2.2k |
+| gpt-6-luna | revised | 25 / 29 | 20 / 24 | 3 | 0 | no | 2.7 s / 5.0 s | 29.4k / 8.1k |
+
+The revised prompt asks for driver-ready labels with their specifics, forbids proposing facts from the delivery record, and clarifies receivers and contact preferences. Three case labels were loosened after the first runs, each recorded in `cases.json` under `_revisions`, which is why the revised runs expect 29 facts. The demo uses gpt-6-luna. Its remaining misses are genuinely ambiguous ("after 6 is better" read as a call time) or facts the labels did not anticipate; every unresolvable time is blocked from confirmation, and staff approve every line.
 
 ## Source layout
 

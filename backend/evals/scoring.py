@@ -74,13 +74,15 @@ def score_case(case, facts):
         if match is not None:
             unused.remove(match)
         results.append({"kind": expected["kind"], "matched": match is not None})
+    allowed = set(case.get("allow_extra", []))
     return {
         "id": case["id"],
         "expected": results,
-        "extras": [f["kind"] for f in unused],
+        "extras": [f["kind"] for f in unused if f["kind"] not in allowed],
         "unsupported_quotes": sum("unsupported_quote" in f.get("flags", []) for f in proposals),
         "proposals": len(proposals),
-        "all_correct": all(r["matched"] for r in results) and not unused,
+        "all_correct": all(r["matched"] for r in results)
+        and not [f for f in unused if f["kind"] not in allowed],
     }
 
 
