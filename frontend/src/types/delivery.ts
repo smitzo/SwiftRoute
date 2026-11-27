@@ -48,7 +48,11 @@ export type Delivery = {
   offered_windows: Window[];
   window_requests: WindowRequest[];
   pending?: boolean;
+  stage?: Stage;
+  note_lines?: NoteLine[];
 };
+export type Stage = 'no_reply' | 'to_approve' | 'waiting_customer' | 'ready' | 'delivered';
+export type NoteLine = { id: string; text: string; fact_id: string | null };
 export type Message = {
   id: string;
   text: string;
