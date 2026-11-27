@@ -134,15 +134,20 @@ def review_fact(
             or (value.get("start_minute") is None and value.get("end_minute") is None)
         ):
             raise HTTPException(422, "Confirm the call availability direction and time first.")
-        old = session.scalars(
-            select(Fact).where(
-                Fact.delivery_id == delivery.id, Fact.kind == fact.kind, Fact.state == "confirmed"
-            )
-        ).all()
-        for existing in old:
-            existing.state = "superseded"
-        drop_lines_for_facts(session, [existing.id for existing in old])
-        session.flush()
+        # Only the agreed delivery window replaces an earlier one. Other instructions add up:
+        # "use the east gate" and "the doorbell is broken" both stay until staff remove one.
+        if fact.kind == "delivery_window":
+            old = session.scalars(
+                select(Fact).where(
+                    Fact.delivery_id == delivery.id,
+                    Fact.kind == "delivery_window",
+                    Fact.state == "confirmed",
+                )
+            ).all()
+            for existing in old:
+                existing.state = "superseded"
+            drop_lines_for_facts(session, [existing.id for existing in old])
+            session.flush()
         fact.value, fact.flags, fact.state = value, flags, "confirmed"
         if fact.kind != "delivery_window":
             add_line(session, delivery.id, line_for_fact(fact), fact)
