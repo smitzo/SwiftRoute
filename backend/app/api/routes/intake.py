@@ -3,7 +3,7 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, Response
 from pydantic import AwareDatetime, BaseModel, Field, field_validator
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 
 from backend.app.ai.pipeline import interpret_message, is_retryable
@@ -71,9 +71,6 @@ def staff_message(session, delivery, message_id):
 
 
 def save_reply(session, delivery, payload, source="customer", original_sent_at=None):
-    if delivery.status == "delivered":
-        raise HTTPException(409, "This delivery is complete; the reply cannot change it.")
-
     def existing():
         return session.scalar(
             select(Message).where(
@@ -83,6 +80,8 @@ def save_reply(session, delivery, payload, source="customer", original_sent_at=N
 
     message = existing()
     if message is None:
+        if delivery.status == "delivered":
+            raise HTTPException(409, "This delivery is complete; the reply cannot change it.")
         now = utcnow()
         message = Message(
             delivery_id=delivery.id,
@@ -232,7 +231,16 @@ def retry_interpretation(
     if not is_retryable(message, settings):
         raise HTTPException(409, "Only manual or stalled messages can be interpreted again.")
     previous = message.ai_state
-    message.ai_state, message.ai_detail, message.ai_claimed_at = "pending", None, None
+    claimed = message.ai_claimed_at
+    updated = session.execute(
+        update(Message)
+        .where(
+            Message.id == message.id, Message.ai_state == previous, Message.ai_claimed_at == claimed
+        )
+        .values(ai_state="pending", ai_detail=None, ai_claimed_at=None)
+    )
+    if updated.rowcount != 1:
+        raise HTTPException(409, "This reply changed. Refresh before retrying.")
     session.add(
         CaseEvent(
             run_id=run.id,
