@@ -86,6 +86,8 @@ class Message(Base):
     )
     ai_state: Mapped[str] = mapped_column(String(24), default="pending")
     ai_detail: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    ai_claimed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    handled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class Fact(Base):

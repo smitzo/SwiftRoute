@@ -31,6 +31,7 @@ export default function CasePanel({
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [originalTimes, setOriginalTimes] = useState<Record<string, string>>({});
   const base = `/api/operations/deliveries/${deliveryId}`;
   const refresh = useCallback(async () => {
     try {
@@ -78,6 +79,23 @@ export default function CasePanel({
       setBusy(false);
     }
   }
+  async function messageAction(
+    messageId: string,
+    action: 'handled' | 'retry' | 'original-time',
+    body: object = {},
+  ) {
+    setBusy(true);
+    setError('');
+    try {
+      await api(`${base}/messages/${messageId}/${action}`, token, body);
+      await changed();
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  const factMessages = new Set(data?.facts.map((f) => f.message_id));
   async function copy() {
     if (!data) return;
     try {
@@ -227,6 +245,58 @@ export default function CasePanel({
                     ? `Original time: ${new Date(m.original_sent_at).toLocaleString()}`
                     : 'Original sent time unknown · relative dates need clarification'}
                 </small>
+                {d.status !== 'delivered' && (
+                  <div className="actions">
+                    {m.retryable && (
+                      <button
+                        type="button"
+                        className="btn btn-outline btn-small"
+                        disabled={busy}
+                        onClick={() => void messageAction(m.id, 'retry')}
+                      >
+                        Retry interpretation
+                      </button>
+                    )}
+                    {!m.handled_at &&
+                      !factMessages.has(m.id) &&
+                      !['pending', 'processing'].includes(m.ai_state) && (
+                        <button
+                          type="button"
+                          className="btn btn-ghost btn-small"
+                          disabled={busy}
+                          onClick={() => void messageAction(m.id, 'handled')}
+                        >
+                          Nothing to extract
+                        </button>
+                      )}
+                    {m.handled_at && <small>Handled · nothing to extract</small>}
+                    {m.source !== 'customer' && !m.original_sent_at && (
+                      <>
+                        <input
+                          type="datetime-local"
+                          aria-label="Original sent time"
+                          value={originalTimes[m.id] ?? ''}
+                          disabled={busy}
+                          onChange={(e) =>
+                            setOriginalTimes({ ...originalTimes, [m.id]: e.target.value })
+                          }
+                        />
+                        <button
+                          type="button"
+                          className="btn btn-outline btn-small"
+                          disabled={busy || !originalTimes[m.id]}
+                          onClick={() =>
+                            void messageAction(m.id, 'original-time', {
+                              original_sent_at: new Date(originalTimes[m.id]).toISOString(),
+                            })
+                          }
+                        >
+                          Record original time
+                        </button>
+                      </>
+                    )}
+                  </div>
+                )}
               </article>
             ))}
           </div>
@@ -267,7 +337,7 @@ export default function CasePanel({
                 <textarea
                   rows={4}
                   required
-                  maxLength={2000}
+                  maxLength={10000}
                   disabled={busy}
                   value={draft.text}
                   onChange={(e) => edit({ text: e.target.value })}

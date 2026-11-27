@@ -20,9 +20,17 @@ BLOCKING_FLAGS = {
 }
 
 
+APOSTROPHES = str.maketrans({"\u2019": "'", "\u2018": "'", "\u02bc": "'", "`": "'"})
+RELATIVE_DAY = re.compile(r"\b(tomorrow|yesterday|today|tonight|kal|aaj|parso)\b", re.I)
+CALL_RESTRICTION = re.compile(
+    r"\b(can't|cannot|can not|cant|unable to|won't be able to|don't call|dont call|do not call"
+    r"|no calls?|not available|busy)\b.*\b(until|till|til|before)\b"
+)
+
+
 def field_flags(kind, value, quote, message, driver, run, uncertain=False):
     flags = []
-    lower = quote.casefold()
+    lower = quote.casefold().translate(APOSTROPHES)
     if not quote or quote not in message.text:
         flags.append("unsupported_quote")
     if not value.get("label", "").strip():
@@ -49,12 +57,11 @@ def field_flags(kind, value, quote, message, driver, run, uncertain=False):
             else:
                 if day != run.service_date:
                     flags.append("different_service_date")
-        relative = re.search(r"\b(tomorrow|yesterday|today|tonight|kal|aaj)\b", message.text, re.I)
-        if relative and message.original_sent_at is None:
+        # Only the quoted evidence decides whether this fact depends on a relative day.
+        if RELATIVE_DAY.search(quote) and message.original_sent_at is None:
             flags.append("missing_original_time")
     if kind == "call_availability":
-        negated_until = re.search(r"(can't|cannot|cant|no calls).*(until|till|before)", lower)
-        if negated_until and value.get("mode") != "unavailable_before":
+        if CALL_RESTRICTION.search(lower) and value.get("mode") != "unavailable_before":
             flags.append("negation_mismatch")
         if value.get("mode") == "unavailable_before" and end is None:
             flags.append("needs_clarification")

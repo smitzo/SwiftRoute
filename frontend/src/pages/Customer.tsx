@@ -175,7 +175,7 @@ export default function Customer({ token }: { token: string }) {
                   <textarea
                     id="reply"
                     rows={5}
-                    maxLength={2000}
+                    maxLength={10000}
                     required
                     disabled={busy}
                     value={draft.text}

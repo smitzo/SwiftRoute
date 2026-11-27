@@ -5,8 +5,9 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
-from backend.app.api.auth import StaffRun, staff_delivery
+from backend.app.ai.proposals import BLOCKING_FLAGS, field_flags
 from backend.app.ai.schemas import FactKind, FactValue
+from backend.app.api.auth import StaffRun, staff_delivery
 from backend.app.api.dependencies import SessionDep
 from backend.app.db.models import (
     CaseEvent,
@@ -18,7 +19,6 @@ from backend.app.db.models import (
     Run,
     WindowRequest,
 )
-from backend.app.ai.proposals import BLOCKING_FLAGS, field_flags
 from backend.app.services.presenters import delivery_view, fact_view
 
 router = APIRouter(prefix="/api/operations/deliveries")
@@ -138,14 +138,28 @@ def review_fact(
                 value["start_minute"],
                 value["end_minute"],
             )
-            session.add(
-                WindowRequest(
-                    delivery_id=delivery.id,
-                    start_minute=value["start_minute"],
-                    end_minute=value["end_minute"],
-                    state="accepted",
+            bounds = (value["start_minute"], value["end_minute"])
+            matched = False
+            pending = session.scalars(
+                select(WindowRequest).where(
+                    WindowRequest.delivery_id == delivery.id, WindowRequest.state == "pending"
                 )
-            )
+            ).all()
+            # Staff confirmation settles any open customer choice so it cannot override later.
+            for request in pending:
+                if (request.start_minute, request.end_minute) == bounds:
+                    request.state, matched = "accepted", True
+                else:
+                    request.state = "declined"
+            if not matched:
+                session.add(
+                    WindowRequest(
+                        delivery_id=delivery.id,
+                        start_minute=bounds[0],
+                        end_minute=bounds[1],
+                        state="accepted",
+                    )
+                )
             delivery.clarification, delivery.offered_windows = None, []
     session.add(
         Decision(
