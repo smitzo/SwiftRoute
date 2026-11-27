@@ -1,0 +1,20 @@
+from sqlalchemy import select
+
+from backend.app.models import Delivery, Driver, Run
+
+
+def test_each_example_has_fresh_links_and_persisted_route(client):
+    first = client.post("/api/examples").json()
+    second = client.post("/api/examples").json()
+    assert first["run_id"] != second["run_id"]
+    assert first["staff_token"] != second["staff_token"]
+    assert len(first["customer_links"]) == 8
+    with client.app.state.sessions() as session:
+        assert (
+            len(session.scalars(select(Delivery).where(Delivery.run_id == first["run_id"])).all())
+            == 8
+        )
+        driver = session.scalar(select(Driver).where(Driver.run_id == first["run_id"]))
+        assert driver.shift_end == 1080
+        run = session.get(Run, first["run_id"])
+        assert first["staff_token"] != run.staff_token_hash
