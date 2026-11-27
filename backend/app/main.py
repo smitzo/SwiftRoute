@@ -12,6 +12,7 @@ from backend.app.api.routes.driver import router as driver_router
 from backend.app.api.routes.examples import router as demo_router
 from backend.app.api.routes.intake import router as intake_router
 from backend.app.api.routes.operations import router as operations_router
+from backend.app.api.routes.replies import router as replies_router
 from backend.app.api.routes.review import router as review_router
 from backend.app.api.routes.windows import router as windows_router
 from backend.app.core.config import Settings
@@ -44,6 +45,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(windows_router)
     app.include_router(review_router)
     app.include_router(driver_router)
+    app.include_router(replies_router)
 
     @app.middleware("http")
     async def response_headers(request, call_next):

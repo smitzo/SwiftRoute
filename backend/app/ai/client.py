@@ -55,6 +55,13 @@ class OpenAIInterpreter:
         self.client = client
 
     def interpret(self, system: str, context: str) -> Interpretation:
+        parsed, usage, latency = self.structured(system, context, Extraction)
+        return Interpretation(
+            extraction=parsed, input_tokens=usage[0], output_tokens=usage[1], latency_ms=latency
+        )
+
+    def structured(self, system: str, context: str, schema):
+        """One bounded call returning `schema`, plus (input, output) tokens and latency in ms."""
         if self.client is None:
             if not self.settings.ai_configured:
                 raise InferenceUnavailable("not_configured")
@@ -68,23 +75,18 @@ class OpenAIInterpreter:
         messages = [{"role": "system", "content": system}, {"role": "user", "content": context}]
         try:
             if self.settings.inference_api == "chat":
-                parsed, usage = self._chat(messages)
+                parsed, usage = self._chat(messages, schema)
             else:
-                parsed, usage = self._responses(messages)
+                parsed, usage = self._responses(messages, schema)
         except (openai.OpenAIError, ValidationError) as exc:
             raise InferenceUnavailable(categorise(exc)) from exc
-        return Interpretation(
-            extraction=parsed,
-            input_tokens=usage[0],
-            output_tokens=usage[1],
-            latency_ms=round((time.monotonic() - started) * 1000),
-        )
+        return parsed, usage, round((time.monotonic() - started) * 1000)
 
-    def _responses(self, messages):
+    def _responses(self, messages, schema):
         response = self.client.responses.parse(
             model=self.settings.openai_model,
             input=messages,
-            text_format=Extraction,
+            text_format=schema,
             # Reasoning models spend part of this budget before answering; an exhausted
             # budget is reported as "incomplete" rather than silently truncated.
             max_output_tokens=2400,
@@ -100,12 +102,12 @@ class OpenAIInterpreter:
             getattr(usage, "output_tokens", 0) or 0,
         )
 
-    def _chat(self, messages):
+    def _chat(self, messages, schema):
         """Chat Completions structured output: what most OpenAI-compatible servers offer."""
         completion = self.client.chat.completions.parse(
             model=self.settings.openai_model,
             messages=messages,
-            response_format=Extraction,
+            response_format=schema,
             max_tokens=2400,
         )
         choice = completion.choices[0]
