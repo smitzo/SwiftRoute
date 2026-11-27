@@ -21,18 +21,21 @@ export default function Customer({ token }: { token: string }) {
     markStale,
   } = useCachedRecord<Delivery>(`swiftroute:customer:${token}`);
   const [messages, setMessages] = useState<Message[]>([]);
+  const [replies, setReplies] = useState<{ id: string; text: string; sent_at: string }[]>([]);
   const [draft, setDraft] = useState<Draft>(() => readLocal(draftKey, newDraft()));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
   const refresh = useCallback(async () => {
     try {
-      const [next, thread] = await Promise.all([
+      const [next, thread, answers] = await Promise.all([
         api<Delivery>('/api/customer', token),
         api<Message[]>('/api/customer/messages', token),
+        api<{ id: string; text: string; sent_at: string }[]>('/api/customer/replies', token),
       ]);
       saveFresh(next, confirmedSnapshot(next));
       setMessages(thread);
+      setReplies(answers);
       setError('');
     } catch (e) {
       markStale();
@@ -213,23 +216,38 @@ export default function Customer({ token }: { token: string }) {
               </form>
             )}
 
-            {messages.length > 0 && (
+            {(messages.length > 0 || replies.length > 0) && (
               <section className="sent" aria-labelledby="sent-heading">
                 <h2 id="sent-heading" className="label">
-                  You sent
+                  Messages
                 </h2>
                 <ol>
-                  {messages.map((message) => (
-                    <li key={message.id}>
-                      <div className="sent-meta">
-                        <span>{message.source === 'customer' ? 'You' : 'Added by the team'}</span>
-                        <time dateTime={message.received_at}>
-                          {sourceTime(message.received_at)}
-                        </time>
-                      </div>
-                      <p>{message.text}</p>
-                    </li>
-                  ))}
+                  {[
+                    ...messages.map((m) => ({
+                      id: m.id,
+                      at: m.received_at,
+                      who: m.source === 'customer' ? 'You' : 'Added by the team',
+                      text: m.text,
+                      team: false,
+                    })),
+                    ...replies.map((r) => ({
+                      id: r.id,
+                      at: r.sent_at,
+                      who: 'SwiftRoute team',
+                      text: r.text,
+                      team: true,
+                    })),
+                  ]
+                    .sort((a, b) => a.at.localeCompare(b.at))
+                    .map((item) => (
+                      <li key={item.id} className={item.team ? 'from-team' : ''}>
+                        <div className="sent-meta">
+                          <span>{item.who}</span>
+                          <time dateTime={item.at}>{sourceTime(item.at)}</time>
+                        </div>
+                        <p>{item.text}</p>
+                      </li>
+                    ))}
                 </ol>
               </section>
             )}

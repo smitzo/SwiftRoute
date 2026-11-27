@@ -327,6 +327,7 @@ export default function Operations({ token }: { token: string }) {
                   deliveryId={current.id}
                   stage={stageOf(current)}
                   onChanged={refresh}
+                  aiOn={Boolean(health?.ai_configured)}
                 />
               ) : (
                 <p className="notice notice-warning">
