@@ -172,7 +172,7 @@ class NoteLine(Base):
     id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
     delivery_id: Mapped[str] = mapped_column(ForeignKey("deliveries.id"), index=True)
     fact_id: Mapped[str | None] = mapped_column(ForeignKey("facts.id"), nullable=True)
-    text: Mapped[str] = mapped_column(String(240))
+    text: Mapped[str] = mapped_column(Text)
     position: Mapped[int] = mapped_column(Integer)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
