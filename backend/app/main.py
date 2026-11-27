@@ -4,6 +4,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from .access import router as access_router
+from .ai import OpenAIInterpreter
 from .config import Settings
 from .database import make_engine, make_sessions, migrate
 from .demo import router as demo_router
@@ -24,6 +25,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app = FastAPI(title="SwiftRoute", version="0.1.0", lifespan=lifespan)
     app.state.settings = settings
+    app.state.interpreter = OpenAIInterpreter(settings)
     app.state.engine = engine
     app.state.sessions = make_sessions(engine)
     app.include_router(demo_router)
