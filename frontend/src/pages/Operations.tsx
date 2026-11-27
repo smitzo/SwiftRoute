@@ -4,6 +4,8 @@ import { BrandMark } from '../components/Brand';
 import ConnectionStatus from '../components/ConnectionStatus';
 import CasePanel from '../features/review/CasePanel';
 import Board from '../features/board/Board';
+import ListView from '../features/board/ListView';
+import { stageOf } from '../features/board/stages';
 import { api, driverLink, errorText } from '../lib/api';
 import type { Health, Stops } from '../types/delivery';
 import { confirmedSnapshot, useCachedRecord } from '../hooks/useCachedRecord';
@@ -17,6 +19,9 @@ export default function Operations({ token }: { token: string }) {
   const [error, setError] = useState('');
   const [demoBusy, setDemoBusy] = useState(false);
   const [demoNote, setDemoNote] = useState('');
+  const [view, setView] = useState<'kanban' | 'list'>('kanban');
+  const [query, setQuery] = useState('');
+  const [todoOnly, setTodoOnly] = useState(false);
   const refresh = useCallback(async () => {
     setError('');
     try {
@@ -64,6 +69,15 @@ export default function Operations({ token }: { token: string }) {
   }
   const all = [...(data?.stops || []), ...(data?.completed || [])];
   const current = all.find((d) => d.id === open);
+  const q = query.trim().toLowerCase();
+  const shown = all.filter(
+    (d) =>
+      (!q ||
+        `${d.customer_name} ${d.reference} ${d.neighborhood} ${d.address}`
+          .toLowerCase()
+          .includes(q)) &&
+      (!todoOnly || stageOf(d) === 'to_approve'),
+  );
   return (
     <div className="office-app">
       <header className="navbar">
@@ -136,9 +150,63 @@ export default function Operations({ token }: { token: string }) {
           )}
         </div>
         {data && !current && (
-          <span className="cp-meta">
-            {data.driver.city} · {data.driver.name} · {all.length} deliveries
-          </span>
+          <div className="cp-row">
+            <div className="search" role="search">
+              <span className="facet">Today</span>
+              {todoOnly && (
+                <span className="facet">
+                  To approve
+                  <button
+                    aria-label="Remove the To approve filter"
+                    onClick={() => setTodoOnly(false)}
+                  >
+                    ×
+                  </button>
+                </span>
+              )}
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search customer, reference or area"
+                aria-label="Search deliveries"
+              />
+            </div>
+            <button
+              className="btn btn-small btn-toggle"
+              aria-pressed={todoOnly}
+              onClick={() => setTodoOnly(!todoOnly)}
+            >
+              To approve
+            </button>
+            <span className="cp-meta num">
+              {shown.length} / {all.length}
+            </span>
+            <div className="switcher" role="group" aria-label="View">
+              <button
+                aria-pressed={view === 'kanban'}
+                aria-label="Board"
+                title="Board"
+                onClick={() => setView('kanban')}
+              >
+                <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+                  <rect x="1.5" y="2.5" width="3.5" height="11" fill="none" stroke="currentColor" />
+                  <rect x="6.25" y="2.5" width="3.5" height="7" fill="none" stroke="currentColor" />
+                  <rect x="11" y="2.5" width="3.5" height="9" fill="none" stroke="currentColor" />
+                </svg>
+              </button>
+              <button
+                aria-pressed={view === 'list'}
+                aria-label="List"
+                title="List"
+                onClick={() => setView('list')}
+              >
+                <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+                  <path d="M1.5 3.5h13M1.5 8h13M1.5 12.5h13" stroke="currentColor" />
+                </svg>
+              </button>
+            </div>
+          </div>
         )}
       </div>
 
@@ -173,7 +241,16 @@ export default function Operations({ token }: { token: string }) {
               </p>
             )
           ) : (
-            <Board deliveries={all} driver={data.driver.name} onOpen={setOpen} />
+            <>
+              {shown.length === 0 && (
+                <p className="muted">No deliveries match. Clear the search or the filter.</p>
+              )}
+              {view === 'kanban' ? (
+                <Board deliveries={shown} driver={data.driver.name} onOpen={setOpen} />
+              ) : (
+                <ListView deliveries={shown} onOpen={setOpen} />
+              )}
+            </>
           ))}
       </main>
     </div>
