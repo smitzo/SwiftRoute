@@ -1,7 +1,7 @@
 import pytest
 from sqlalchemy import text
 
-from backend.app.database import make_engine, make_sessions, migrate
+from backend.app.db.session import make_engine, make_sessions, migrate
 
 
 def test_migrations_and_transaction_rollback(tmp_path):

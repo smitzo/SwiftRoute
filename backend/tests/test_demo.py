@@ -1,6 +1,6 @@
 from sqlalchemy import select
 
-from backend.app.models import Delivery, Driver, Run
+from backend.app.db.models import Delivery, Driver, Run
 
 
 def test_each_example_has_fresh_links_and_persisted_route(client):

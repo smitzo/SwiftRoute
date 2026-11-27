@@ -1,6 +1,6 @@
-import Landing from './Landing';
-import Operations from './Operations';
-import Customer from './Customer';
+import Landing from './pages/Landing';
+import Operations from './pages/Operations';
+import Customer from './pages/Customer';
 
 export default function App() {
   const token = window.location.hash.slice(1);

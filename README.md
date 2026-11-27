@@ -4,6 +4,31 @@ Get the customer's answer without a phone call, and put only confirmed facts in 
 
 A small delivery desk for a fictional logistics operation. Customers reply naturally through a delivery link, or staff paste a reply from an existing channel. OpenAI proposes separate facts with exact source quotes. Staff confirm individual facts; drivers see only accepted instructions and retain control of their stop order. All example records are synthetic.
 
+## Source layout
+
+```text
+backend/
+  app/
+    api/          # Scoped access, request dependencies and HTTP routes
+    ai/           # OpenAI adapter, schemas, prompts and interpretation
+    core/         # Server settings and token hashing
+    db/           # Relational models and session/migration setup
+    services/     # Example records and confirmed-record presentation
+    main.py       # Application composition and static frontend serving
+  migrations/     # Versioned database changes
+  tests/          # Existing backend regressions
+frontend/
+  src/
+    pages/        # Entry, customer and operations screens
+    features/     # Review, driver list and window clarification
+    components/   # Shared branding and status/empty states
+    hooks/        # Browser state and cached records
+    lib/          # HTTP, storage and formatting helpers
+    styles/       # Shared foundations and workflow styles
+    types/        # API record contracts
+  scripts/        # Production offline-shell generation
+```
+
 ## Run the application
 
 Requires Docker Compose. From the repository root:

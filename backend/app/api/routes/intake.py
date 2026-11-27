@@ -1,0 +1,150 @@
+from typing import Annotated, Literal
+
+from fastapi import APIRouter, HTTPException, Request, Response
+from pydantic import AwareDatetime, BaseModel, Field, field_validator
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+
+from backend.app.api.auth import CustomerDelivery, StaffRun, staff_delivery
+from backend.app.api.dependencies import SessionDep
+from backend.app.db.models import CaseEvent, Fact, Message, utcnow
+from backend.app.ai.pipeline import interpret_message
+from backend.app.services.presenters import delivery_view, fact_view, iso
+
+router = APIRouter(prefix="/api")
+
+
+class ReplyInput(BaseModel):
+    submission_id: Annotated[str, Field(min_length=8, max_length=64, pattern=r"^[a-zA-Z0-9_-]+$")]
+    text: Annotated[str, Field(min_length=1, max_length=2000)]
+
+    @field_validator("text")
+    @classmethod
+    def nonblank(cls, value):
+        if not value.strip():
+            raise ValueError("Please write a reply.")
+        return value
+
+
+class PastedReply(ReplyInput):
+    source: Literal["sms", "whatsapp", "staff"] = "whatsapp"
+    original_sent_at: AwareDatetime | None = None
+
+
+def message_view(message):
+    return {
+        "id": message.id,
+        "text": message.text,
+        "source": message.source,
+        "received_at": iso(message.received_at),
+        "original_sent_at": iso(message.original_sent_at),
+        "ai_state": message.ai_state,
+        "ai_detail": message.ai_detail,
+    }
+
+
+def save_reply(session, delivery, payload, source="customer", original_sent_at=None):
+    if delivery.status == "delivered":
+        raise HTTPException(409, "This delivery is complete; the reply cannot change it.")
+
+    def existing():
+        return session.scalar(
+            select(Message).where(
+                Message.delivery_id == delivery.id, Message.submission_id == payload.submission_id
+            )
+        )
+
+    message = existing()
+    if message is None:
+        now = utcnow()
+        message = Message(
+            delivery_id=delivery.id,
+            submission_id=payload.submission_id,
+            text=payload.text,
+            source=source,
+            received_at=now,
+            original_sent_at=now if source == "customer" else original_sent_at,
+        )
+        session.add(message)
+        try:
+            session.flush()
+        except IntegrityError:
+            session.rollback()
+            message = existing()
+            if message is None:
+                raise
+        else:
+            session.add(
+                CaseEvent(
+                    run_id=delivery.run_id,
+                    delivery_id=delivery.id,
+                    kind="reply_received",
+                    payload={"message_id": message.id, "source": source},
+                )
+            )
+            session.commit()
+            return message, False
+    if message.text != payload.text or message.source != source:
+        raise HTTPException(409, "Submission ID already belongs to a different reply.")
+    return message, True
+
+
+@router.post("/customer/messages")
+def customer_reply(
+    payload: ReplyInput,
+    delivery: CustomerDelivery,
+    session: SessionDep,
+    response: Response,
+    request: Request,
+):
+    message, duplicate = save_reply(session, delivery, payload)
+    if not duplicate:
+        interpret_message(request.app, message.id)
+        session.refresh(message)
+    response.status_code = 200 if duplicate else 201
+    return {**message_view(message), "duplicate": duplicate}
+
+
+@router.get("/customer/messages")
+def customer_messages(delivery: CustomerDelivery, session: SessionDep):
+    messages = session.scalars(
+        select(Message).where(Message.delivery_id == delivery.id).order_by(Message.received_at)
+    ).all()
+    return [message_view(message) for message in messages]
+
+
+@router.post("/operations/deliveries/{delivery_id}/messages")
+def paste_reply(
+    delivery_id: str,
+    payload: PastedReply,
+    run: StaffRun,
+    session: SessionDep,
+    response: Response,
+    request: Request,
+):
+    delivery = staff_delivery(delivery_id, run, session)
+    message, duplicate = save_reply(
+        session, delivery, payload, payload.source, payload.original_sent_at
+    )
+    if not duplicate:
+        interpret_message(request.app, message.id)
+        session.refresh(message)
+    response.status_code = 200 if duplicate else 201
+    return {**message_view(message), "duplicate": duplicate}
+
+
+@router.get("/operations/deliveries/{delivery_id}/case")
+def read_case(delivery_id: str, run: StaffRun, session: SessionDep):
+    delivery = staff_delivery(delivery_id, run, session)
+    messages = session.scalars(
+        select(Message).where(Message.delivery_id == delivery.id).order_by(Message.received_at)
+    ).all()
+    facts = session.scalars(
+        select(Fact).where(Fact.delivery_id == delivery.id).order_by(Fact.created_at)
+    ).all()
+    return {
+        "delivery": delivery_view(session, delivery),
+        "messages": [message_view(m) for m in messages],
+        "facts": [fact_view(f) for f in facts],
+        "customer_token": delivery.customer_token,
+    }

@@ -2,7 +2,7 @@ import pytest
 from sqlalchemy import inspect
 from sqlalchemy.exc import IntegrityError
 
-from backend.app.models import Driver
+from backend.app.db.models import Driver
 
 
 def test_migrated_schema_has_domain_tables(client):

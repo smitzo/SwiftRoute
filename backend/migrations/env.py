@@ -1,6 +1,6 @@
 from alembic import context
 
-from backend.app.database import Base
+from backend.app.db.session import Base
 
 connection = context.config.attributes["connection"]
 context.configure(connection=connection, target_metadata=Base.metadata)

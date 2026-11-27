@@ -1,0 +1,193 @@
+.customer-page {
+  min-height: 100vh;
+  background: #f4f6f9;
+}
+.customer-header {
+  max-width: 1040px;
+  margin: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 24px;
+}
+.customer-main {
+  max-width: 650px;
+  margin: 20px auto;
+  padding: 0 20px 30px;
+}
+.customer-intro {
+  margin-bottom: 24px;
+}
+.customer-intro h1 {
+  font-size: 34px;
+  letter-spacing: -1.1px;
+  margin: 12px 0;
+}
+.customer-intro p {
+  color: #627083;
+  line-height: 1.6;
+}
+.customer-main > .panel {
+  margin-bottom: 20px;
+}
+.customer-delivery,
+.reply-panel {
+  padding: 24px;
+}
+.delivery-status {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+.icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  background: #fff;
+  border: 1px solid #dce2e9;
+  border-radius: 7px;
+  color: #4d5e70;
+  cursor: pointer;
+}
+.icon-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.detail-line {
+  display: flex;
+  gap: 13px;
+  padding: 15px 0;
+  border-top: 1px solid #edf0f4;
+  color: #526577;
+}
+.detail-line > svg {
+  flex-shrink: 0;
+  margin-top: 4px;
+}
+.detail-line > div {
+  display: grid;
+  gap: 5px;
+}
+.detail-line small {
+  color: #637184;
+  font-size: 12px;
+}
+.detail-line strong {
+  color: #203044;
+  font-size: 15px;
+}
+.detail-line span {
+  font-size: 13px;
+  line-height: 1.5;
+}
+.confirmed-note {
+  background: #eff7f3;
+  border-left: 3px solid #3f886b;
+  padding: 15px;
+  margin-top: 14px;
+}
+.confirmed-note p {
+  margin: 8px 0 0;
+  line-height: 1.6;
+  color: #285a47;
+}
+.reply-panel h2 {
+  margin: 0 0 8px;
+}
+.reply-panel form {
+  margin-top: 24px;
+}
+.field-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: #738092;
+  margin: 7px 0 18px;
+}
+.fine-print {
+  font-size: 12px;
+  line-height: 1.65;
+  color: #748092;
+  margin: 18px 0 0;
+}
+.customer-footer {
+  text-align: center;
+  color: #7a8796;
+  font-size: 12px;
+  line-height: 1.6;
+  padding: 12px;
+}
+.thread {
+  padding: 0 24px;
+}
+.message {
+  padding: 20px 0;
+  border-bottom: 1px solid #edf0f4;
+}
+.message:last-child {
+  border: 0;
+}
+.message-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+  color: #6c7c8d;
+}
+.message-meta strong {
+  color: #35465b;
+}
+.message p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.65;
+  font-size: 14px;
+  margin: 10px 0;
+}
+.message small {
+  font-size: 11px;
+  color: #7a8797;
+}
+.text-button {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: #2256bf;
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+}
+.notice svg {
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+.notice-success {
+  display: flex;
+  gap: 9px;
+  align-items: flex-start;
+}
+.customer-main .notice {
+  margin-bottom: 18px;
+}
+@media (max-width: 680px) {
+  .customer-header {
+    padding: 18px;
+  }
+  .customer-header .badge {
+    font-size: 10px;
+  }
+  .customer-main {
+    margin-top: 14px;
+    padding: 0 14px 20px;
+  }
+  .customer-delivery,
+  .reply-panel {
+    padding: 20px;
+  }
+  .customer-intro h1 {
+    font-size: 30px;
+  }
+}

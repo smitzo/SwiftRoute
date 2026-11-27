@@ -1,6 +1,6 @@
 from fastapi.testclient import TestClient
 
-from backend.app.config import Settings
+from backend.app.core.config import Settings
 from backend.app.main import create_app
 
 
