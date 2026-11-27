@@ -77,6 +77,12 @@ def send(delivery_id: str, payload: SendReply, run: StaffRun, session: SessionDe
     text = payload.text.strip()
     if not text:
         raise HTTPException(422, "Write the reply first.")
+    if payload.message_id is not None and not session.scalar(
+        select(Message.id).where(
+            Message.id == payload.message_id, Message.delivery_id == delivery.id
+        )
+    ):
+        raise HTTPException(404, "Message not found in this delivery.")
     reply = TeamReply(
         delivery_id=delivery.id, message_id=payload.message_id, text=text, origin=payload.origin
     )
