@@ -227,3 +227,128 @@
   font-size: 0.65rem;
   font-weight: 600;
 }
+
+/* Search, filter and view switcher */
+.search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 280px;
+  max-width: 520px;
+  min-height: 34px;
+  padding: 3px 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.search:focus-within {
+  border-color: var(--accent);
+}
+.search input {
+  flex: 1;
+  min-width: 80px;
+  min-height: 0;
+  padding: 2px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+}
+.facet {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--sunken);
+  font-size: var(--type-xs);
+  white-space: nowrap;
+}
+.facet button {
+  border: 0;
+  background: none;
+  padding: 0 2px;
+  color: var(--muted);
+}
+.btn-toggle[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.switcher {
+  display: flex;
+  margin-left: auto;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.switcher button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 30px;
+  border: 0;
+  background: var(--surface);
+  color: var(--muted);
+}
+.switcher button + button {
+  border-left: 1px solid var(--line-strong);
+}
+.switcher button[aria-pressed='true'] {
+  background: var(--sunken);
+  color: var(--ink);
+}
+
+/* List */
+.table-wrap {
+  overflow-x: auto;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+table.list {
+  width: 100%;
+  min-width: 680px;
+  border-collapse: collapse;
+  font-size: var(--type-small);
+}
+.list th,
+.list td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+.list thead th {
+  background: var(--sunken);
+  color: var(--muted);
+  font-size: var(--type-xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.list .group-row th {
+  background: var(--col);
+  font-weight: 600;
+}
+.list .group-row span {
+  font-weight: 400;
+  color: var(--muted);
+}
+.list tbody tr:not(.group-row) {
+  cursor: pointer;
+}
+.list tbody tr:not(.group-row):hover {
+  background: var(--sunken);
+}
+.list .note-cell {
+  max-width: 340px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .switcher {
+    margin-left: 0;
+  }
+}
