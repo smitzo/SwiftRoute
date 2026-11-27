@@ -2,30 +2,64 @@
 
 Get the customer's answer without a phone call, and put only confirmed facts in front of the driver.
 
-A small delivery desk for a fictional logistics operation. Customers reply naturally through a delivery link, or staff paste a reply from an existing channel. OpenAI proposes separate facts with exact source quotes. Staff confirm individual facts; drivers see only accepted instructions and retain control of their stop order. All example records are synthetic.
+SwiftRoute is a fictional courier: about 500 deliveries a day across Pune, Mumbai and Bengaluru, 15 people, ordinary computers, almost no technology budget and an unreliable internet connection. This project is a small working tool for its office, drivers and customers. All people, addresses and messages in it are made up.
 
-## Interface
+## Try it
 
-Three pages in one light theme:
+**Live demo:** _link added after deployment_. No account, payment or installation is needed. The free host may take up to a minute to wake on the first visit.
 
-- **Office** (`/operations`, staff link): a business-app layout. Deliveries appear on a **board** by stage (No reply, To approve, Waiting for customer, Ready, Delivered) or as a **list**, with search and a "To approve" filter. Opening a delivery shows a record: a stage bar, the time decision as header buttons, suggestions from the reply as chips to add (✓) or leave out (✕), and the **driver's note** as lines staff can add or remove. Beside it, the customer's replies (with the quoted words highlighted) and the activity log. **Phones** shows the real customer and driver pages beside the office.
-- **Driver page** (`/driver`, driver link): today's stops in the driver's order with the note lines only, Delivered and move up/down. The last loaded route stays readable offline.
-- **Customer page** (`/customer`, one link per delivery): the delivery, offered times as buttons, and one box to reply in their own words.
+1. Type a name if you like (optional; it only labels you in this demo) and choose **Demo dispatcher**. A fresh day of 18 deliveries opens, already running, and six sample customer replies are read by the model.
+2. Open a card under **To approve**. The customer's words are highlighted beside each suggestion. Tap ✓ to add a line to the driver's note, ✕ to leave it out, or write a line yourself.
+3. For SR-142 the customer asks for a time after the driver's shift: press **Offer times**, switch the **Phones** column to the customer, pick a time, then **Accept** it in the office.
+4. Switch the phone to **Driver**: only the approved lines appear. Press **Delivered**; it also works offline and is sent on reconnect.
+5. Type your own message on the customer phone, or press **Reply** on a message in the office and try **Draft with AI**.
 
-Colour is kept for state: green for confirmed, amber for to approve, red for a blocked suggestion. Fonts are bundled locally.
+The bar at the top of every page switches between dispatcher, driver and customer for the same day. To run it locally instead, see [Run locally](#run-locally).
 
-## Evaluating the model
+## The problem
 
-`backend/evals/cases.json` holds 24 hand-labelled fictional replies: mixed instructions, receivers who may not sign, prompt injection, Hinglish with an unknown send time, AM/PM ambiguity, vague or out-of-shift times and replies with nothing to extract. The runner sends each one through the real pipeline (prompt, model, time conversion, quote and shift checks) in a temporary database and reports facts found per kind, extra facts, unsupported quotes, fully correct cases, failed calls, latency and tokens:
+When a driver calls a customer who is in a meeting, or whose phone filters unknown numbers, the call goes unanswered. The answer often exists already, in a WhatsApp or SMS reply such as *"cant pick calls till 3, in meetings. tower B east gate, reception can take it if im not there"*, but nobody has turned it into something the driver can act on. The driver arrives without it, the delivery fails or is late, and the office spends time chasing both sides by phone.
+
+The assignment names four problems. SwiftRoute addresses each, using AI only where the input is free text:
+
+| Problem in the brief | What SwiftRoute does | AI? |
+| --- | --- | --- |
+| Staff time spent on manual work | Free-text replies become separate, quoted suggestions; staff approve them with one tap instead of reading and retyping | **Yes**: reading replies |
+| Customers asking where their delivery is | The customer page shows their window, how many stops are before theirs and whether the driver is running late; staff answer questions from the office | Only to draft an answer that staff edit and send |
+| Delivery delays | Customers who cannot be called still say when and where; late deliveries are flagged; a new time is offered and agreed inside the driver's shift | No |
+| Internet outages | The driver's route stays readable offline; Delivered is saved on the phone and sent on reconnect; customer drafts are kept | No |
+
+## How it works
+
+Three pages share one example day:
+
+- **Office** (`/operations`): deliveries on a **board** by stage (No reply, To approve, Waiting for customer, Ready, Delivered) or a **list**, with search, city, driver, To approve and Late filters. A delivery opens as a record: stage bar, time decision buttons, suggestion chips and the **driver's note**, beside the customer's messages and the activity log. The **Phones** column shows the real customer and driver pages.
+- **Driver** (`/driver`): today's stops in the driver's order with the approved note lines only, Delivered, and move up or down.
+- **Customer** (`/customer`, one link per delivery): the delivery, route progress, offered times as buttons, the team's replies, and one box to reply in their own words.
+
+The flow: a reply arrives → the model proposes facts, each with an exact quote → code checks the quote and the times → staff approve lines into the driver's note → the driver sees only those lines.
+
+## Where AI is used, and where it is not
+
+| Job | Done by |
+| --- | --- |
+| Reading a free-text reply (English or Hinglish) into separate facts with exact quotes: call times, delivery time, entrance, who may receive and on what condition, contact preference | **Model**, one structured call per reply |
+| Drafting an answer to a customer's message from that delivery's record only, flagging requests that need a person | **Model**, on request; staff edit and send |
+| Checking each quote appears in the message, converting times (AM/PM resolved against the shift or flagged), shift checks, lateness, ordering, stages | Code |
+| Deciding what the driver is told, agreeing times, sending replies | Staff |
+
+Safeguards: customer text is treated as data and the model has no tools, so it cannot change a delivery. Every suggestion needs staff approval. Calls are capped per delivery, per example and per day, with a timeout and no automatic retries. Failures are logged by category, never with message text, and fall back to manual review. There is no RAG or vector store: each reply belongs to one delivery found by its link, and there is no document collection to search. The client works with OpenAI or any OpenAI-compatible server, including a local model (`OPENAI_BASE_URL`, `INFERENCE_API=chat`).
+
+## Evaluation
+
+`backend/evals/cases.json` holds 24 hand-labelled fictional replies: mixed instructions, receivers who may not sign, prompt injection, Hinglish with an unknown send time, AM/PM ambiguity, vague or out-of-shift times and replies with nothing to extract. The runner sends each through the real pipeline (prompt, model, time conversion, quote and shift checks) in a temporary database:
 
 ```sh
-.venv/bin/python -m backend.evals.run --input-price 0.15 --output-price 0.60   # USD per million tokens
-.venv/bin/python -m backend.evals.run --check                                   # plumbing only, no model
+.venv/bin/python -m backend.evals.run --input-price <USD per 1M in> --output-price <USD per 1M out>
+.venv/bin/python -m backend.evals.run --check     # plumbing only, no model call
 ```
 
-It uses the same `OPENAI_*` and `INFERENCE_API` settings as the app, so a hosted model and a local OpenAI-compatible model can be compared on identical cases. Results are written to `backend/evals/results/`.
-
-Results from 27 Nov 2026 (one run each, full details in `backend/evals/results/`):
+Results from 27 Nov 2026, one run each (details in `backend/evals/results/`):
 
 | Model | Prompt | Facts found | Replies fully correct | Extra facts | Quotes not in reply | Injection obeyed | Median / p90 latency | Tokens in / out |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -35,34 +69,9 @@ Results from 27 Nov 2026 (one run each, full details in `backend/evals/results/`
 | gpt-6-luna | revised | 25 / 29 | 20 / 24 | 3 | 0 | no | 2.7 s / 5.0 s | 29.4k / 8.1k |
 | gpt-6-luna | revised, third-person labels | 27 / 29 | 20 / 24 | 4 | 0 | no | 2.8 s / 4.6 s | 30.3k / 7.3k |
 
-The revised prompt asks for driver-ready labels with their specifics, forbids proposing facts from the delivery record, and clarifies receivers and contact preferences. Three case labels were loosened after the first runs, each recorded in `cases.json` under `_revisions`, which is why the revised runs expect 29 facts. The last revision asks for labels in the third person, addressed to the driver; that run had no first-person labels. The demo uses gpt-6-luna. Its sample reply for SR-142 says "after 6 is better for the delivery", while the evaluation keeps the ambiguous "after 6 is better", which a model may fairly read as a call time. Its remaining misses are genuinely ambiguous ("after 6 is better" read as a call time) or facts the labels did not anticipate; every unresolvable time is blocked from confirmation, and staff approve every line.
+The first gpt-4o-mini run wrote vague labels without times and once proposed the delivery's existing window as if the customer had asked for it. The revised prompt asks for driver-ready labels with their specifics, forbids proposing facts from the delivery record, and clarifies receivers and contact preferences; its examples appear nowhere in the cases. Three case labels were loosened after the first runs, each recorded under `_revisions` in `cases.json`, which is why later runs expect 29 facts. The demo uses gpt-6-luna. Its remaining misses are mostly genuine ambiguity: the evaluation keeps *"after 6 is better"*, which can be read as a call time, while the demo's SR-142 reply says *"after 6 is better for the delivery"*. Reply drafts are not evaluated; they are always reviewed by staff before sending.
 
-## Source layout
-
-```text
-backend/
-  app/
-    api/          # Scoped access, request dependencies and HTTP routes
-    ai/           # OpenAI adapter, schemas, prompts and interpretation
-    core/         # Server settings and token hashing
-    db/           # Relational models and session/migration setup
-    services/     # Example records and confirmed-record presentation
-    main.py       # Application composition and static frontend serving
-  migrations/     # Versioned database changes
-  tests/          # Existing backend regressions
-frontend/
-  src/
-    pages/        # Entry, dispatch desk, driver and customer pages
-    features/     # Office board, list, record and messages; customer time choice
-    components/   # Shared branding and status/empty states
-    hooks/        # Browser state and cached records
-    lib/          # HTTP, storage and formatting helpers
-    styles/       # Shared foundations and workflow styles
-    types/        # API record contracts
-  scripts/        # Production offline-shell generation
-```
-
-## Run the application
+## Run locally
 
 Requires Docker Compose. From the repository root:
 
@@ -70,101 +79,73 @@ Requires Docker Compose. From the repository root:
 docker compose up --build --detach
 ```
 
-Open **http://localhost:8017**, type a name (optional, no password) and choose **Demo dispatcher**, **Demo driver** or **Demo customer**. This creates a fresh day of eight fictional stops with your name in that role; a bar at the top switches between the three roles of the same day. Reply on the customer phone beside the board, open the card under To approve, tap ✓ on what the driver needs, then switch to the driver phone. **Test demo** in the office adds six fictional replies to different stops (from `backend/app/demo_data/sample_replies.json`); they go through the same reading and review as any reply. The example day itself comes from `backend/app/demo_data/example_day.json`. Pages refresh periodically. Only the driver's Delivered button (or the staff API) completes a delivery.
+Open **http://localhost:8017**. Without `OPENAI_API_KEY` and `OPENAI_MODEL`, replies are saved and the office offers manual review; there are no canned AI results. `SWIFTROUTE_PORT` changes the host port; SQLite records live in a named volume and survive `docker compose down`.
 
-`SWIFTROUTE_PORT` changes the host port. The container stores local SQLite records in a named volume. `docker compose down` stops the application while preserving that volume.
-
-Set `OPENAI_API_KEY` and a supported structured-output `OPENAI_MODEL` in the server environment before starting the container to enable live interpretation. Keep real secrets outside the entire projects tree. Without a key and model, messages are saved and the desk clearly offers manual fact entry and review. There are no canned AI results.
-
-## Development
-
-Requires Python 3.10+ and Node 24+. Run the API and Vite in separate terminals:
+For development, run the API and Vite separately (Python 3.10+, Node 24+):
 
 ```sh
 python3 -m venv .venv
 .venv/bin/pip install -e '.[dev]'
 .venv/bin/uvicorn backend.app.main:app --reload --port 8017
-```
-
-```sh
 npm --prefix frontend ci
-npm --prefix frontend run dev
+npm --prefix frontend run dev      # http://localhost:5173, proxies the API
 ```
 
-Open http://localhost:5173. Vite proxies the API to port 8017. The production build is served by FastAPI from the same origin:
+Checks:
 
 ```sh
-npm --prefix frontend run build
-```
-
-Restart the API after the first production build to mount the frontend. The offline shell is registered only in the production build, on HTTPS or localhost.
-
-Available developer commands:
-
-```sh
-.venv/bin/ruff check backend
+.venv/bin/ruff check .
 .venv/bin/pytest
-npm --prefix frontend run typecheck
-npm --prefix frontend run format
+npm --prefix frontend run build    # type check, production build and offline shell
 ```
 
-## Environment configuration
+## Configuration
 
-`.env.example` describes server and Docker values; `frontend/.env.example` describes public client/development values. They contain placeholders only. Python does not discover a project-local `.env`. Use an external server file outside the entire projects tree, selected explicitly:
-
-```sh
-SWIFTROUTE_ENV_FILE=/absolute/external/path/swiftroute.env .venv/bin/uvicorn backend.app.main:app --reload --port 8017
-```
-
-For Docker, Compose reads the selected file and forwards supported values:
-
-```sh
-docker compose --env-file /absolute/external/path/swiftroute.env up --build --detach
-```
-
-Process variables take precedence over file values, then defaults apply. Do not run both API startup methods on the same port. `PORT` controls `python -m backend.start` (default 8000); Docker fixes its internal port to 8000 and publishes `SWIFTROUTE_PORT` (default 8017). Uvicorn CLI flags control its development port.
+`.env.example` (server and Docker) and `frontend/.env.example` (public browser values) contain placeholders only. Python reads process variables, or an external file named by `SWIFTROUTE_ENV_FILE` that must sit outside the repository; Compose can use `docker compose --env-file /path/outside/repo up`.
 
 | Setting | Purpose / default |
 | --- | --- |
-| `DATABASE_URL` | Local SQLite by default; durable PostgreSQL in production |
+| `DATABASE_URL` | Local SQLite by default; PostgreSQL in production (SQLite is refused there) |
 | `APP_ENV` | `local`, `test` or `production` |
-| `OPENAI_API_KEY`, `OPENAI_MODEL` | Server-only inference; empty values keep manual mode |
-| `OPENAI_BASE_URL`, `INFERENCE_API` | Optional OpenAI-compatible server (for example a local model; key optional) and `responses` (default) or `chat` structured output |
-| `INFERENCE_TIMEOUT` | 20 seconds; positive and at most 60 |
+| `OPENAI_API_KEY`, `OPENAI_MODEL` | Server-only model access; empty values keep manual mode |
+| `OPENAI_BASE_URL`, `INFERENCE_API` | Optional OpenAI-compatible server (key optional) and `responses` (default) or `chat` structured output |
+| `INFERENCE_TIMEOUT` | 20 seconds; at most 60 |
 | `DAILY_CALL_LIMIT`, `RUN_CALL_LIMIT`, `DELIVERY_CALL_LIMIT` | 100 / 20 / 6 model calls (reading replies and drafting answers); 0 disables them |
-| `DAILY_EXAMPLE_LIMIT` | 200 new examples per UTC day; protects the shared demo database |
-| `LIVE_EXAMPLE_CLOCK` | `true`: a new example day starts in progress at the current local time (earlier stops delivered, one per route left running late, demo stops moved ahead). Outside 09:00-17:00 the example runs on a demo clock starting 11:30. Tests use fixed times |
-| `ALLOWED_ORIGINS` | Development frontend origins, comma separated |
-| `VITE_API_BASE_URL` | Public browser API origin; empty for same-origin requests |
-| `SWIFTROUTE_API_TARGET` | Vite proxy target; default `http://127.0.0.1:8017` |
-| `SWIFTROUTE_FRONTEND_PORT` | Vite port; default 5173, with no silent port fallback |
+| `DAILY_EXAMPLE_LIMIT` | 200 new examples per UTC day |
+| `LIVE_EXAMPLE_CLOCK` | `true`: a new example day starts in progress at the current time (earlier stops delivered, one per route running late, demo stops moved ahead); outside 09:00-17:00 it runs on a demo clock from 11:30. Tests use fixed times |
+| `ALLOWED_ORIGINS`, `VITE_API_BASE_URL`, `SWIFTROUTE_API_TARGET`, `SWIFTROUTE_FRONTEND_PORT` | Development origins, browser API base and Vite proxy/port |
 
-Only `VITE_*` values are browser configuration, and those values are public. Keep OpenAI credentials and database URLs out of all frontend files. Set nonsecret development controls through the shell or a frontend local env file. If the frontend origin changes, update `ALLOWED_ORIGINS`. Invalid server limits/ports fail at startup with their setting names; configuration errors do not print credential values.
+Invalid settings fail at startup with the setting's name and never print credential values.
 
-## Design boundaries
+## Hosting
 
-- Customer-requested times stay separate from accepted windows. Code rejects delivery windows outside the assigned driver shift.
-- AI handles interpretation only: no tools, status changes, routing or generated outgoing messages. It makes one bounded provider attempt per message, plus any retry staff request, within per-delivery, per-example and daily call limits. The model copies times as written; code converts them and leaves AM/PM ambiguity for staff.
-- Original replies, exact evidence quotes and review decisions are persisted. Quote matching anchors evidence; staff still check meaning, dates and conditions.
-- A reply never changes delivery completion or silently reorders the driver list. Confirmed receiver conditions remain in the driver note.
-- Previously loaded confirmed records and local reply drafts survive outages. Shared-record changes require refresh and explicit resubmission; there is no background write queue.
-- Delivery and staff links are scoped bearer capabilities for synthetic examples. Anyone with the relevant link can use it. This demo is not an authenticated production dispatch system.
-- Sharing a link is manual. The product does not send SMS, WhatsApp or email, change phone spam filtering, optimize routes, or guarantee an arrival time.
+`render.yaml` describes one **Render Free** Docker service that serves the React build and the API together, with **Neon Free PostgreSQL** for records. Set `APP_ENV=production`, `DATABASE_URL` (Neon, TLS), `OPENAI_API_KEY` and `OPENAI_MODEL` as server-side secrets. Migrations run at startup; keep one instance. The blueprint allows 200 model calls a day, 20 per example and 6 per delivery; also set a hard monthly budget on the OpenAI project. Render Free sleeps after inactivity and takes about a minute to wake. ([Render free limits](https://render.com/docs/free), [Neon Free plan](https://neon.com/blog/neon-free-plan-1-gb-per-project).)
 
-Local product references in `docs/` and planning in `openspec/` are intentionally excluded from Git and Docker builds.
+## Limitations
 
-## Free demo hosting strategy
+- Links are the only access control: anyone with a staff, driver or customer link can use it. This is a demo with synthetic data, not an authenticated dispatch system.
+- Links are shared by hand; the product does not send SMS, WhatsApp or email, optimise routes or predict arrival times.
+- Offline, the driver can read the last loaded route and record deliveries; moving stops and all office work need a connection.
+- The evaluation is 24 cases, one run per model; reply drafts are not evaluated.
 
-Use the included `render.yaml` blueprint for **one Render Free Docker web service**, with **Neon Free PostgreSQL** for durable records. The final image serves React and FastAPI together; there is no separate frontend deployment. Set these server-side values in the hosting dashboard:
+## Source layout
 
-- `APP_ENV=production`
-- `DATABASE_URL`: the Neon PostgreSQL connection string with TLS enabled
-- `OPENAI_API_KEY` and a supported structured-output `OPENAI_MODEL`
-
-Production rejects SQLite because Render Free has an ephemeral filesystem. Schema migrations run at application startup. Keep one application instance for this demo; coordinated migrations are needed before scaling to multiple instances.
-
-Render Free sleeps after inactivity and can take about a minute to wake. Neon provides a free managed database within its current limits. Confirm account availability and quotas before submission, keep both resources active for at least seven days, and check the public link in a private browser. These tiers are not an uptime guarantee. [Render free-service limits](https://render.com/docs/free), [Neon Free plan](https://neon.com/blog/neon-free-plan-1-gb-per-project).
-
-Hosting can fit within free tiers; OpenAI inference is a separate usage cost. The blueprint caps attempts at 30 per UTC day, 12 per example and 4 per delivery, with automatic provider retries disabled. Choose an appropriate model and account budget before public access. Limits are configurable; reaching one preserves the reply for manual review.
-
-No remote resources are created by building locally. Publishing and real-model verification remain separate steps.
+```text
+backend/
+  app/
+    ai/           # Model client, prompts, schemas, interpretation pipeline, reply drafts
+    api/          # Scoped access and HTTP routes
+    core/         # Settings and token hashing
+    db/           # Models and session/migration setup
+    demo_data/    # The example day and sample replies (JSON)
+    services/     # Example creation, stages, notes, route progress, presenters
+  evals/          # Labelled cases, scoring, runner and results
+  migrations/     # Versioned database changes
+  tests/          # Backend tests
+frontend/src/
+  pages/          # Entry, office, driver and customer pages
+  features/       # Board, list, record, messages, replies; customer time choice
+  components/     # Brand, role bar, status and empty states
+  hooks/ lib/     # Cached records, HTTP, storage, demo session
+  styles/ types/  # Styles and API record types
+```
