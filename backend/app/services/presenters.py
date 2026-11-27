@@ -1,0 +1,76 @@
+from datetime import timezone
+
+from sqlalchemy import select
+
+from backend.app.db.models import Driver, Fact, Run, WindowRequest
+from backend.app.services.driver_notes import driver_note
+
+
+def iso(value):
+    if value is None:
+        return None
+    return (
+        value.replace(tzinfo=timezone.utc).isoformat()
+        if value.tzinfo is None
+        else value.isoformat()
+    )
+
+
+def fact_view(fact):
+    return {
+        "id": fact.id,
+        "message_id": fact.message_id,
+        "kind": fact.kind,
+        "value": fact.value,
+        "quote": fact.quote,
+        "flags": fact.flags,
+        "state": fact.state,
+        "origin": fact.origin,
+    }
+
+
+def delivery_view(session, delivery):
+    driver = session.get(Driver, delivery.driver_id)
+    run = session.get(Run, delivery.run_id)
+    facts = session.scalars(
+        select(Fact).where(Fact.delivery_id == delivery.id, Fact.state == "confirmed")
+    ).all()
+    windows = session.scalars(
+        select(WindowRequest)
+        .where(WindowRequest.delivery_id == delivery.id)
+        .order_by(WindowRequest.created_at)
+    ).all()
+    return {
+        "id": delivery.id,
+        "reference": delivery.reference,
+        "customer_name": delivery.customer_name,
+        "address": delivery.address,
+        "neighborhood": delivery.neighborhood,
+        "status": delivery.status,
+        "planned_start": delivery.planned_start,
+        "planned_end": delivery.planned_end,
+        "accepted_start": delivery.accepted_start,
+        "accepted_end": delivery.accepted_end,
+        "position": delivery.position,
+        "service_date": run.service_date,
+        "timezone": run.timezone,
+        "driver": {
+            "name": driver.name,
+            "city": driver.city,
+            "shift_start": driver.shift_start,
+            "shift_end": driver.shift_end,
+        },
+        "confirmed_facts": [fact_view(fact) for fact in facts],
+        "driver_note": driver_note(facts),
+        "clarification": delivery.clarification,
+        "offered_windows": delivery.offered_windows,
+        "window_requests": [
+            {
+                "id": w.id,
+                "start_minute": w.start_minute,
+                "end_minute": w.end_minute,
+                "state": w.state,
+            }
+            for w in windows
+        ],
+    }

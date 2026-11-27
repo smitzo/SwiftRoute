@@ -4,6 +4,31 @@ Get the customer's answer without a phone call, and put only confirmed facts in 
 
 A small delivery desk for a fictional logistics operation. Customers reply naturally through a delivery link, or staff paste a reply from an existing channel. OpenAI proposes separate facts with exact source quotes. Staff confirm individual facts; drivers see only accepted instructions and retain control of their stop order. All example records are synthetic.
 
+## Source layout
+
+```text
+backend/
+  app/
+    api/          # Scoped access, request dependencies and HTTP routes
+    ai/           # OpenAI adapter, schemas, prompts and interpretation
+    core/         # Server settings and token hashing
+    db/           # Relational models and session/migration setup
+    services/     # Example records and confirmed-record presentation
+    main.py       # Application composition and static frontend serving
+  migrations/     # Versioned database changes
+  tests/          # Existing backend regressions
+frontend/
+  src/
+    pages/        # Entry, customer and operations screens
+    features/     # Review, driver list and window clarification
+    components/   # Shared branding and status/empty states
+    hooks/        # Browser state and cached records
+    lib/          # HTTP, storage and formatting helpers
+    styles/       # Shared foundations and workflow styles
+    types/        # API record contracts
+  scripts/        # Production offline-shell generation
+```
+
 ## Run the application
 
 Requires Docker Compose. From the repository root:
@@ -49,6 +74,36 @@ Available developer commands:
 npm --prefix frontend run typecheck
 npm --prefix frontend run format
 ```
+
+## Environment configuration
+
+`.env.example` describes server and Docker values; `frontend/.env.example` describes public client/development values. They contain placeholders only. Python does not discover a project-local `.env`. Use an external server file outside the entire projects tree, selected explicitly:
+
+```sh
+SWIFTROUTE_ENV_FILE=/absolute/external/path/swiftroute.env .venv/bin/uvicorn backend.app.main:app --reload --port 8017
+```
+
+For Docker, Compose reads the selected file and forwards supported values:
+
+```sh
+docker compose --env-file /absolute/external/path/swiftroute.env up --build --detach
+```
+
+Process variables take precedence over file values, then defaults apply. Do not run both API startup methods on the same port. `PORT` controls `python -m backend.start` (default 8000); Docker fixes its internal port to 8000 and publishes `SWIFTROUTE_PORT` (default 8017). Uvicorn CLI flags control its development port.
+
+| Setting | Purpose / default |
+| --- | --- |
+| `DATABASE_URL` | Local SQLite by default; durable PostgreSQL in production |
+| `APP_ENV` | `local`, `test` or `production` |
+| `OPENAI_API_KEY`, `OPENAI_MODEL` | Server-only inference; empty values keep manual mode |
+| `INFERENCE_TIMEOUT` | 20 seconds; positive and at most 60 |
+| `DAILY_CALL_LIMIT`, `RUN_CALL_LIMIT`, `DELIVERY_CALL_LIMIT` | 100 / 12 / 4 attempts; 0 disables interpretation |
+| `ALLOWED_ORIGINS` | Development frontend origins, comma separated |
+| `VITE_API_BASE_URL` | Public browser API origin; empty for same-origin requests |
+| `SWIFTROUTE_API_TARGET` | Vite proxy target; default `http://127.0.0.1:8017` |
+| `SWIFTROUTE_FRONTEND_PORT` | Vite port; default 5173, with no silent port fallback |
+
+Only `VITE_*` values are browser configuration, and those values are public. Keep OpenAI credentials and database URLs out of all frontend files. Set nonsecret development controls through the shell or a frontend local env file. If the frontend origin changes, update `ALLOWED_ORIGINS`. Invalid server limits/ports fail at startup with their setting names; configuration errors do not print credential values.
 
 ## Design boundaries
 
