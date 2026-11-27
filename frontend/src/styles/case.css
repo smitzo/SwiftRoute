@@ -1,0 +1,156 @@
+/* Selected case: main column (record, conversation, proposals) and side column. */
+.case-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 14px;
+  align-items: start;
+}
+.case-main,
+.case-side {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.case .case-title {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px 16px;
+}
+.case .case-title h1 {
+  font-size: 1.25rem;
+}
+.case .case-title .muted {
+  font-size: var(--type-small);
+}
+.case .case-meta {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border: 1px solid var(--line);
+}
+.case .case-meta > div {
+  display: grid;
+  gap: 2px;
+  padding: 9px 12px;
+  border-right: 1px solid var(--line);
+  min-width: 0;
+}
+.case .case-meta > div:last-child {
+  border-right: 0;
+}
+.case .case-meta strong {
+  font-size: var(--type-small);
+  overflow-wrap: anywhere;
+}
+
+/* Original replies with evidence marks */
+.case .thread {
+  display: grid;
+  gap: 10px;
+}
+.case .message {
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px;
+  background: var(--sunken);
+  border: 1px solid var(--line);
+}
+.case .message-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  font-size: var(--type-xs);
+  color: var(--muted);
+}
+.case .message-text {
+  max-width: 65ch;
+  font-size: 1rem;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.case mark {
+  background: var(--mark);
+  color: inherit;
+  padding: 1px 2px;
+  border-radius: 1px;
+  transition: background-color 0.15s;
+}
+.case mark.lit {
+  background: var(--mark-strong);
+}
+.case mark sup {
+  margin-left: 2px;
+  font-size: 0.625rem;
+  font-weight: 500;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.case .message-state {
+  font-size: var(--type-xs);
+  color: var(--muted);
+}
+.case .message-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.case .message-actions:empty {
+  display: none;
+}
+.inline-field {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.inline-field input {
+  width: auto;
+  min-height: 30px;
+  padding: 3px 8px;
+  font-size: 0.8125rem;
+}
+
+/* Paste a reply */
+.case .paste-reply {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+.case .paste-reply summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  font-size: var(--type-small);
+  font-weight: 500;
+  color: var(--accent);
+}
+.case .paste-form {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+@media (max-width: 1100px) {
+  .case-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .case-side {
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  }
+}
+@media (max-width: 560px) {
+  .case .case-meta {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .case .case-meta > div {
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .case .case-meta > div:last-child {
+    border-bottom: 0;
+  }
+}

@@ -5,6 +5,7 @@ import Brand from '../components/Brand';
 import Empty from '../components/Empty';
 import CasePanel from '../features/review/CasePanel';
 import DriverBoard from '../features/driver/DriverBoard';
+import StopList from '../features/stops/StopList';
 import { api, errorText, windowLabel } from '../lib/api';
 import type { Health, Stops } from '../types/delivery';
 import { confirmedSnapshot, useCachedRecord } from '../hooks/useCachedRecord';
@@ -171,31 +172,7 @@ export default function Operations({ token }: { token: string }) {
           </div>
         ) : (
           <div id="review-panel" role="tabpanel" aria-labelledby="review-tab" className="desk">
-            <section className="panel stop-panel" aria-labelledby="stops-heading">
-              <div className="panel-heading">
-                <h2 id="stops-heading">Stops</h2>
-                <span className="counter">
-                  {data.stops.length} open · {data.completed.length} done
-                </span>
-              </div>
-              <div className="stop-list">
-                {all.map((d) => (
-                  <button
-                    className={`stop-row ${selected === d.id ? 'selected' : ''}`}
-                    key={d.id}
-                    onClick={() => setSelected(d.id)}
-                    aria-current={selected === d.id ? 'true' : undefined}
-                  >
-                    <span className="num">{windowLabel(d.accepted_start, d.accepted_end)}</span>
-                    <strong>{d.customer_name}</strong>
-                    <small>
-                      {d.reference}
-                      {d.pending && <span className="chip chip-warn">Needs review</span>}
-                    </small>
-                  </button>
-                ))}
-              </div>
-            </section>
+            <StopList data={data} selected={selected} onSelect={setSelected} />
             <div className="case-area">
               {delivery ? (
                 readyToWrite ? (

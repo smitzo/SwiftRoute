@@ -3,16 +3,64 @@ import { ArrowUpRight, Copy, MessageSquarePlus, Send } from 'lucide-react';
 import { api, customerLink, errorText, sourceTime, windowLabel } from '../../lib/api';
 import { newDraft, readLocal, writeLocal } from '../../lib/storage';
 import type { Draft } from '../../lib/storage';
-import type { Case } from '../../types/delivery';
+import type { Case, Delivery, Fact, Message } from '../../types/delivery';
 import Empty from '../../components/Empty';
 import Proposals from './Proposals';
 import { FactReview, ManualFact } from './FactReview';
 import { StaffWindows } from '../windows/WindowChoices';
 import History from './History';
+import { numberedFacts, segments } from './evidence';
 
 type PasteDraft = Draft & { source: string; original_time: string };
 const example =
   'cant pick calls till 3, in meetings. after 6 is better. tower B east gate, reception can take it if im not there';
+const sourceLabels: Record<string, string> = {
+  customer: 'Customer link',
+  whatsapp: 'WhatsApp · pasted by staff',
+  sms: 'SMS · pasted by staff',
+  staff: 'Staff note',
+};
+
+function customerAsked(delivery: Delivery, facts: Fact[]) {
+  const request = delivery.window_requests.find((w) => w.state === 'pending');
+  if (request) return windowLabel(request.start_minute, request.end_minute);
+  const window = [...facts]
+    .reverse()
+    .find((f) => f.kind === 'delivery_window' && ['proposed', 'invalid'].includes(f.state));
+  return window?.value.label || '—';
+}
+
+function MessageText({
+  message,
+  numbered,
+  lit,
+  onLight,
+}: {
+  message: Message;
+  numbered: Fact[];
+  lit: string | null;
+  onLight: (id: string | null) => void;
+}) {
+  return (
+    <p className="message-text">
+      {segments(message, numbered).map((s, i) =>
+        s.fact ? (
+          <mark
+            key={i}
+            className={lit === s.fact.id ? 'lit' : undefined}
+            onMouseEnter={() => onLight(s.fact!.id)}
+            onMouseLeave={() => onLight(null)}
+          >
+            {s.text}
+            <sup>{s.number}</sup>
+          </mark>
+        ) : (
+          <span key={i}>{s.text}</span>
+        ),
+      )}
+    </p>
+  );
+}
 
 export default function CasePanel({
   token,
@@ -31,6 +79,8 @@ export default function CasePanel({
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [showLink, setShowLink] = useState(false);
+  const [lit, setLit] = useState<string | null>(null);
   const [originalTimes, setOriginalTimes] = useState<Record<string, string>>({});
   const base = `/api/operations/deliveries/${deliveryId}`;
   const refresh = useCallback(async () => {
@@ -71,8 +121,7 @@ export default function CasePanel({
       const blank = { ...newDraft(), source: draft.source, original_time: '' };
       setDraft(blank);
       writeLocal(key, blank);
-      await refresh();
-      await onChanged();
+      await changed();
     } catch (e) {
       setError(errorText(e));
     } finally {
@@ -95,14 +144,13 @@ export default function CasePanel({
       setBusy(false);
     }
   }
-  const factMessages = new Set(data?.facts.map((f) => f.message_id));
   async function copy() {
     if (!data) return;
     try {
       await navigator.clipboard.writeText(customerLink(data.customer_token));
       setCopied(true);
     } catch {
-      setError('Copy the customer link from the field below.');
+      setShowLink(true);
     }
   }
   if (!data)
@@ -118,262 +166,260 @@ export default function CasePanel({
       </div>
     );
   const d = data.delivery;
+  const open = d.status !== 'delivered';
+  const numbered = numberedFacts(data.facts);
+  const factMessages = new Set(data.facts.map((f) => f.message_id));
   return (
-    <div className="case-stack">
-      <section className="panel">
-        <div className="panel-heading">
-          <div>
-            <span className="eyebrow">SHARED DELIVERY RECORD</span>
-            <h2>
-              {d.reference} · {d.customer_name}
-            </h2>
-          </div>
-          <span className={`badge ${d.status === 'delivered' ? 'badge-success' : ''}`}>
-            {d.status === 'delivered' ? 'Delivered' : 'Out for delivery'}
-          </span>
-        </div>
-        <div className="case-summary">
-          <p>
-            {d.address} · {d.neighborhood}
-          </p>
-          <div className="window-comparison">
-            <div>
-              <small>Original plan</small>
-              <strong>{windowLabel(d.planned_start, d.planned_end)}</strong>
-            </div>
-            <div>
-              <small>Current accepted window</small>
-              <strong>{windowLabel(d.accepted_start, d.accepted_end)}</strong>
-            </div>
-          </div>
-          <span className="fine-print">
-            Times in {d.timezone} · shift {windowLabel(d.driver.shift_start, d.driver.shift_end)}
-          </span>
-        </div>
-        <div className="share-box">
-          <div>
-            <strong>Reach the customer before the visit</strong>
-            <p>Share this link in your existing morning message. Opens without a login.</p>
-          </div>
-          <div className="actions">
-            <button className="btn btn-outline btn-small" onClick={() => void copy()}>
-              <Copy size={14} />
-              {copied ? 'Copied' : 'Copy link'}
-            </button>
-            <a
-              className="btn btn-outline btn-small"
-              href={customerLink(data.customer_token)}
-              target="_blank"
-              rel="noreferrer"
-            >
-              <ArrowUpRight size={14} />
-              Customer page
-            </a>
-          </div>
-          <input
-            aria-label="Customer delivery link"
-            readOnly
-            value={customerLink(data.customer_token)}
-            onFocus={(e) => e.target.select()}
-          />
-        </div>
-        {d.driver_note && (
+    <div className="case-grid">
+      <div className="case-main">
+        <section className="panel case" aria-labelledby="case-heading">
           <div className="section-body">
-            <div className="confirmed-note">
-              <span className="eyebrow">DRIVER SEES · CONFIRMED ONLY</span>
-              <p>{d.driver_note}</p>
-            </div>
-          </div>
-        )}
-      </section>
-      {error && (
-        <div className="notice notice-error" role="alert">
-          {error}
-        </div>
-      )}
-      <Proposals
-        facts={data.facts}
-        messages={data.messages}
-        renderActions={
-          d.status === 'delivered'
-            ? undefined
-            : (fact) => (
-                <FactReview
-                  key={fact.id}
-                  fact={fact}
-                  base={base}
-                  token={token}
-                  onChanged={changed}
-                />
-              )
-        }
-        manualForm={
-          d.status === 'delivered' ? undefined : (
-            <ManualFact messages={data.messages} base={base} token={token} onChanged={changed} />
-          )
-        }
-      />
-      <StaffWindows delivery={d} token={token} base={base} onChanged={changed} />
-      <section className="panel">
-        <div className="panel-heading">
-          <h2>Original conversation</h2>
-          <span className="counter">{data.messages.length}</span>
-        </div>
-        {!data.messages.length ? (
-          <Empty title="Waiting for the customer’s reply">
-            Open the customer page, or paste a reply from an existing channel below.
-          </Empty>
-        ) : (
-          <div className="thread">
-            {data.messages.map((m) => (
-              <article className="message" key={m.id}>
-                <div className="message-meta">
-                  <strong>
-                    {m.source === 'customer'
-                      ? 'Customer link'
-                      : m.source === 'whatsapp'
-                        ? 'WhatsApp · pasted by staff'
-                        : m.source === 'sms'
-                          ? 'SMS · pasted by staff'
-                          : 'Staff note'}
-                  </strong>
-                  <time dateTime={m.received_at}>{sourceTime(m.received_at)}</time>
-                </div>
-                <p>{m.text}</p>
-                <small>
-                  {m.original_sent_at
-                    ? `Original time: ${new Date(m.original_sent_at).toLocaleString()}`
-                    : 'Original sent time unknown · relative dates need clarification'}
-                </small>
-                {['pending', 'processing'].includes(m.ai_state) && (
-                  <small role="status">Interpreting… proposals appear here when ready.</small>
-                )}
-                {d.status !== 'delivered' && (
-                  <div className="actions">
-                    {m.retryable && (
-                      <button
-                        type="button"
-                        className="btn btn-outline btn-small"
-                        disabled={busy}
-                        onClick={() => void messageAction(m.id, 'retry')}
-                      >
-                        Retry interpretation
-                      </button>
-                    )}
-                    {!m.handled_at &&
-                      !factMessages.has(m.id) &&
-                      !['pending', 'processing'].includes(m.ai_state) && (
-                        <button
-                          type="button"
-                          className="btn btn-ghost btn-small"
-                          disabled={busy}
-                          onClick={() => void messageAction(m.id, 'handled')}
-                        >
-                          Nothing to extract
-                        </button>
-                      )}
-                    {m.handled_at && <small>Handled · nothing to extract</small>}
-                    {m.source !== 'customer' && !m.original_sent_at && (
-                      <>
-                        <input
-                          type="datetime-local"
-                          aria-label="Original sent time"
-                          value={originalTimes[m.id] ?? ''}
-                          disabled={busy}
-                          onChange={(e) =>
-                            setOriginalTimes({ ...originalTimes, [m.id]: e.target.value })
-                          }
-                        />
-                        <button
-                          type="button"
-                          className="btn btn-outline btn-small"
-                          disabled={busy || !originalTimes[m.id]}
-                          onClick={() =>
-                            void messageAction(m.id, 'original-time', {
-                              original_sent_at: new Date(originalTimes[m.id]).toISOString(),
-                            })
-                          }
-                        >
-                          Record original time
-                        </button>
-                      </>
-                    )}
-                  </div>
-                )}
-              </article>
-            ))}
-          </div>
-        )}
-        {d.status !== 'delivered' && (
-          <details className="paste-reply">
-            <summary>
-              <MessageSquarePlus size={17} />
-              Add a reply from another channel
-            </summary>
-            <form onSubmit={submit} className="paste-form">
-              <div className="form-grid">
-                <label>
-                  Source
-                  <select
-                    value={draft.source}
-                    disabled={busy}
-                    onChange={(e) => edit({ source: e.target.value })}
-                  >
-                    <option value="whatsapp">WhatsApp</option>
-                    <option value="sms">SMS</option>
-                    <option value="staff">Staff note</option>
-                  </select>
-                </label>
-                <label>
-                  Original sent time · optional
-                  <input
-                    type="datetime-local"
-                    value={draft.original_time}
-                    disabled={busy}
-                    onChange={(e) => edit({ original_time: e.target.value })}
-                  />
-                  <small>Use your device’s local timezone.</small>
-                </label>
+            <div className="case-title">
+              <div>
+                <span className="label">
+                  Delivery <span className="num">{d.reference}</span>
+                </span>
+                <h1 id="case-heading">
+                  {d.customer_name} · {d.address}
+                </h1>
+                <p className="muted">
+                  {d.neighborhood}, {d.driver.city}
+                </p>
               </div>
+              <div className="actions">
+                {!open && <span className="chip chip-ok">Delivered</span>}
+                <button className="btn btn-small" onClick={() => void copy()}>
+                  <Copy size={14} />
+                  {copied ? 'Link copied' : 'Copy customer link'}
+                </button>
+                <a
+                  className="btn btn-ghost btn-small"
+                  href={customerLink(data.customer_token)}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <ArrowUpRight size={14} />
+                  Customer page
+                </a>
+              </div>
+            </div>
+            {showLink && (
               <label>
-                Exact message
-                <textarea
-                  rows={4}
-                  required
-                  maxLength={10000}
-                  disabled={busy}
-                  value={draft.text}
-                  onChange={(e) => edit({ text: e.target.value })}
-                  placeholder="Paste the original reply, including any conditions…"
+                Copy this link into your existing morning message
+                <input
+                  readOnly
+                  value={customerLink(data.customer_token)}
+                  onFocus={(e) => e.target.select()}
                 />
               </label>
-              <div className="actions">
-                <button
-                  type="submit"
-                  className="btn btn-primary btn-small"
-                  disabled={busy || !draft.text.trim()}
-                >
-                  <Send size={14} />
-                  {busy ? 'Saving…' : 'Save reply'}
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-ghost btn-small"
-                  disabled={busy}
-                  onClick={() => edit({ text: example })}
-                >
-                  Fill fictional example
-                </button>
+            )}
+            <div className="case-meta">
+              <div>
+                <span className="label">Planned</span>
+                <strong className="num">{windowLabel(d.planned_start, d.planned_end)}</strong>
               </div>
-              <p className="fine-print">
-                Saved locally as you type. The example fills text only; interpretation uses the
-                configured provider.
-              </p>
-            </form>
-          </details>
+              <div>
+                <span className="label">Accepted</span>
+                <strong className="num">{windowLabel(d.accepted_start, d.accepted_end)}</strong>
+              </div>
+              <div>
+                <span className="label">Customer asked</span>
+                <strong className="num">{customerAsked(d, data.facts)}</strong>
+              </div>
+            </div>
+
+            {!data.messages.length ? (
+              <Empty title="Waiting for the customer’s reply">
+                Share the customer link in the morning message, or add a reply from WhatsApp or SMS
+                below.
+              </Empty>
+            ) : (
+              <div className="thread">
+                {data.messages.map((m) => (
+                  <article className="message" key={m.id} aria-label="Original reply">
+                    <div className="message-meta">
+                      <span>{sourceLabels[m.source] || 'Reply'}</span>
+                      <span>
+                        <time dateTime={m.received_at}>{sourceTime(m.received_at)}</time>
+                        {m.source !== 'customer' &&
+                          (m.original_sent_at
+                            ? ` · sent ${new Date(m.original_sent_at).toLocaleString()}`
+                            : ' · original send time unknown')}
+                      </span>
+                    </div>
+                    <MessageText message={m} numbered={numbered} lit={lit} onLight={setLit} />
+                    {['pending', 'processing'].includes(m.ai_state) && (
+                      <p className="message-state" role="status">
+                        Reading this reply… proposals appear below when ready.
+                      </p>
+                    )}
+                    {open && (
+                      <div className="message-actions">
+                        {m.retryable && (
+                          <button
+                            type="button"
+                            className="btn btn-small"
+                            disabled={busy}
+                            onClick={() => void messageAction(m.id, 'retry')}
+                          >
+                            Read again
+                          </button>
+                        )}
+                        {!m.handled_at &&
+                          !factMessages.has(m.id) &&
+                          !['pending', 'processing'].includes(m.ai_state) && (
+                            <button
+                              type="button"
+                              className="btn btn-ghost btn-small"
+                              disabled={busy}
+                              onClick={() => void messageAction(m.id, 'handled')}
+                            >
+                              Nothing to extract
+                            </button>
+                          )}
+                        {m.handled_at && (
+                          <span className="chip chip-plain">Handled · nothing to extract</span>
+                        )}
+                        {m.source !== 'customer' && !m.original_sent_at && (
+                          <span className="inline-field">
+                            <input
+                              type="datetime-local"
+                              aria-label="Original send time"
+                              value={originalTimes[m.id] ?? ''}
+                              disabled={busy}
+                              onChange={(e) =>
+                                setOriginalTimes({ ...originalTimes, [m.id]: e.target.value })
+                              }
+                            />
+                            <button
+                              type="button"
+                              className="btn btn-small"
+                              disabled={busy || !originalTimes[m.id]}
+                              onClick={() =>
+                                void messageAction(m.id, 'original-time', {
+                                  original_sent_at: new Date(originalTimes[m.id]).toISOString(),
+                                })
+                              }
+                            >
+                              Save send time
+                            </button>
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </article>
+                ))}
+              </div>
+            )}
+
+            {error && (
+              <div className="notice notice-error" role="alert">
+                {error}
+              </div>
+            )}
+
+            {open && (
+              <details className="paste-reply">
+                <summary>
+                  <MessageSquarePlus size={16} />
+                  Add a reply from WhatsApp or SMS
+                </summary>
+                <form onSubmit={submit} className="paste-form">
+                  <div className="form-grid">
+                    <label>
+                      Source
+                      <select
+                        value={draft.source}
+                        disabled={busy}
+                        onChange={(e) => edit({ source: e.target.value })}
+                      >
+                        <option value="whatsapp">WhatsApp</option>
+                        <option value="sms">SMS</option>
+                        <option value="staff">Staff note</option>
+                      </select>
+                    </label>
+                    <label>
+                      Original send time <small>optional, your local time</small>
+                      <input
+                        type="datetime-local"
+                        value={draft.original_time}
+                        disabled={busy}
+                        onChange={(e) => edit({ original_time: e.target.value })}
+                      />
+                    </label>
+                  </div>
+                  <label>
+                    Exact message
+                    <textarea
+                      rows={4}
+                      required
+                      maxLength={10000}
+                      disabled={busy}
+                      value={draft.text}
+                      onChange={(e) => edit({ text: e.target.value })}
+                      placeholder="Paste the reply as written, including any conditions"
+                    />
+                  </label>
+                  <div className="actions">
+                    <button
+                      type="submit"
+                      className="btn btn-primary btn-small"
+                      disabled={busy || !draft.text.trim()}
+                    >
+                      <Send size={14} />
+                      {busy ? 'Saving…' : 'Save reply'}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-small"
+                      disabled={busy}
+                      onClick={() => edit({ text: example })}
+                    >
+                      Fill fictional example
+                    </button>
+                  </div>
+                  <p className="fine-print">
+                    Saved on this device as you type. The example fills the text only; reading it
+                    uses the configured model.
+                  </p>
+                </form>
+              </details>
+            )}
+          </div>
+        </section>
+        <Proposals
+          facts={data.facts}
+          messages={data.messages}
+          renderActions={
+            open
+              ? (fact) => (
+                  <FactReview
+                    key={fact.id}
+                    fact={fact}
+                    base={base}
+                    token={token}
+                    onChanged={changed}
+                  />
+                )
+              : undefined
+          }
+          manualForm={
+            open ? (
+              <ManualFact messages={data.messages} base={base} token={token} onChanged={changed} />
+            ) : undefined
+          }
+        />
+        <History base={base} token={token} />
+      </div>
+      <aside className="case-side">
+        {d.driver_note && (
+          <section className="panel section-body">
+            <span className="label">Driver sees · confirmed only</span>
+            <p>{d.driver_note}</p>
+          </section>
         )}
-      </section>
-      <History base={base} token={token} />
+        <StaffWindows delivery={d} token={token} base={base} onChanged={changed} />
+      </aside>
     </div>
   );
 }
