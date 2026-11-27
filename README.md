@@ -4,17 +4,9 @@ Get the customer's answer without a phone call, and put only confirmed facts in 
 
 A small delivery desk for a fictional logistics operation. Customers reply naturally through a delivery link, or staff paste a reply from an existing channel. OpenAI proposes separate facts with exact source quotes. Staff confirm individual facts; drivers see only accepted instructions and retain control of their stop order. All example records are synthetic.
 
-## Compare five UI directions
+## Interface
 
-Open **http://localhost:8017/designs** for the comparison gallery. Each direction has a distinct layout and matching operations/customer screens:
-
-- `/designs/ledger`: Dispatch Ledger — Brutalist Editorial / Industrial
-- `/designs/signal`: Swiss Signal — Swiss / International
-- `/designs/night`: Night Shift — Dark Cinematic / Industrial
-- `/designs/field`: Field Notes — Japanese Minimalism / Editorial
-- `/designs/board`: Route Board — Bauhaus / Flat Design
-
-Try selecting a stop, confirming or rejecting a sample fact, moving a stop, and offering a time before switching to the customer view. These are explicitly labelled fictional design previews with local state: no provider calls, live delivery writes, or fabricated interpretation of edited messages. Fonts are bundled locally. The actual workflow stays on its existing routes until a final design is selected.
+One light interface for staff and customers. Staff work in a desk: a stop list, the selected case with the customer's reply (each proposed fact is highlighted where it was quoted), and a side column showing what the driver will see and whether the requested time fits the shift. Colour is kept for state: green for confirmed, amber for needs a look, red for blocks confirmation. The customer page is a single phone-width form. Fonts are bundled locally, so the interface works without external requests.
 
 ## Source layout
 
@@ -49,7 +41,7 @@ Requires Docker Compose. From the repository root:
 docker compose up --build --detach
 ```
 
-Open **http://localhost:8017** and choose **Open delivery desk**. This creates eight fictional stops. Open a stop's **Customer page** in another window, submit a natural reply, then return to the desk to review it. Updates refresh periodically. **Driver stop list** shows confirmed notes and manual ordering. A delivery can only be completed through explicit driver-confirmation evidence.
+Open **http://localhost:8017** and choose **Open the delivery desk**. This creates eight fictional stops. Open a stop's **Customer page** in another window, submit a natural reply, then return to the desk to review it. Updates refresh periodically. **Driver stop list** shows confirmed notes and manual ordering. A delivery can only be completed through explicit driver-confirmation evidence.
 
 `SWIFTROUTE_PORT` changes the host port. The container stores local SQLite records in a named volume. `docker compose down` stops the application while preserving that volume.
 

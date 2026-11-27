@@ -1,40 +1,20 @@
-.unboxed {
-  border: 0;
-  padding: 0;
-  margin: 0;
-  min-width: 0;
-}
-.unboxed > .panel {
-  margin-bottom: 20px;
-}
+/* Connection state and cached reading. */
 .last-loaded {
-  font-size: 10px;
-  color: #8a97a6;
-  margin: 12px 0 18px;
-  line-height: 1.5;
+  font-size: var(--type-xs);
+  color: var(--muted);
 }
 .connection-status {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  font-size: 12px;
-  line-height: 1.6;
-  margin: 14px 0 20px;
-}
-.connection-status svg {
-  flex-shrink: 0;
-  margin-top: 2px;
+  flex: 1 1 100%;
 }
 .connection-status p {
-  margin: 7px 0 10px;
+  color: var(--ink);
 }
-.connection-status button:disabled {
+.connection-status .text-button {
+  justify-self: start;
+}
+.connection-status .text-button:disabled {
   opacity: 0.5;
-  cursor: default;
 }
-button:disabled {
-  cursor: default;
-}
-fieldset:disabled .window-option {
+fieldset:disabled .choice {
   opacity: 0.55;
 }

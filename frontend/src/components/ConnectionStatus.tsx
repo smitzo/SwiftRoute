@@ -1,5 +1,8 @@
 import { WifiOff } from 'lucide-react';
 
+const time = (at: number) =>
+  new Date(at).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+
 export default function ConnectionStatus({
   ready,
   online,
@@ -13,26 +16,23 @@ export default function ConnectionStatus({
 }) {
   if (ready)
     return (
-      <p className="last-loaded">
-        Last loaded {savedAt ? new Date(savedAt).toLocaleTimeString() : 'just now'} · changes
-        refresh periodically
-      </p>
+      <span className="last-loaded">
+        Updated <time className="num">{savedAt ? time(savedAt) : 'just now'}</time>
+      </span>
     );
   return (
     <div className="notice notice-warning connection-status" role="status">
-      <WifiOff size={18} />
+      <WifiOff size={16} />
       <div>
-        <strong>
-          {online ? 'Refresh before making changes' : 'Offline · saved records are read only'}
-        </strong>
+        <strong>{online ? 'Refresh before making changes' : 'Offline · read only'}</strong>
         <p>
           {savedAt
-            ? `Last loaded ${new Date(savedAt).toLocaleString()}. Confirmed details may be out of date.`
-            : 'An internet connection is needed to load the shared record.'}{' '}
-          Text drafts stay on this device. Reconnect, refresh, then submit explicitly.
+            ? `Showing what was loaded at ${time(savedAt)}. It may be out of date.`
+            : 'A connection is needed to load this record.'}{' '}
+          Anything you type stays on this device until you send it.
         </p>
         <button className="text-button" onClick={onRefresh} disabled={!online}>
-          Refresh shared record
+          Refresh now
         </button>
       </div>
     </div>

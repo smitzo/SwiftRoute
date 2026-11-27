@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { History as HistoryIcon, RefreshCw } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import { api, errorText } from '../../lib/api';
 import type { CaseEvent } from '../../types/delivery';
 
 const labels: Record<string, string> = {
   example_created: 'Fictional day created',
   reply_received: 'Original reply received',
-  interpretation_proposed: 'OpenAI proposals saved',
+  interpretation_proposed: 'Proposals saved from a reply',
   interpretation_unavailable: 'Interpretation unavailable; reply preserved',
   windows_offered: 'Specific delivery windows offered',
   window_requested: 'Customer requested a window',
@@ -15,6 +15,9 @@ const labels: Record<string, string> = {
   delivery_completed: 'Driver-confirmed delivery recorded',
   manual_fact_proposed: 'Staff proposed a quoted fact',
   fact_reviewed: 'Staff reviewed a fact',
+  message_handled: 'Staff marked a reply as having nothing to extract',
+  interpretation_retry_requested: 'Staff asked to read a reply again',
+  original_time_recorded: 'Staff recorded when a pasted reply was sent',
 };
 
 export default function History({ base, token }: { base: string; token: string }) {
@@ -39,10 +42,7 @@ export default function History({ base, token }: { base: string; token: string }
         if (e.currentTarget.open) void refresh();
       }}
     >
-      <summary>
-        <HistoryIcon size={17} />
-        Decisions and activity
-      </summary>
+      <summary>Case history</summary>
       <div className="history-body">
         <button className="btn btn-ghost btn-small" disabled={busy} onClick={() => void refresh()}>
           <RefreshCw size={13} />
@@ -56,7 +56,12 @@ export default function History({ base, token }: { base: string; token: string }
         <ol>
           {events.map((event) => (
             <li key={event.id}>
-              <time dateTime={event.created_at}>{new Date(event.created_at).toLocaleString()}</time>
+              <time className="num" dateTime={event.created_at}>
+                {new Date(event.created_at).toLocaleTimeString(undefined, {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })}
+              </time>
               <strong>{labels[event.kind] || 'Delivery record updated'}</strong>
               {['action', 'reason', 'evidence', 'source'].map((key) =>
                 typeof event.payload[key] === 'string' && event.payload[key] ? (
