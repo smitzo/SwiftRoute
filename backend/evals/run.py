@@ -10,6 +10,7 @@ Each case gets a fresh example in a temporary database, so nothing touches real 
 import argparse
 import dataclasses
 import json
+import math
 import statistics
 import tempfile
 import uuid
@@ -116,6 +117,7 @@ def main():
             run_call_limit=10_000,
             delivery_call_limit=10_000,
             daily_example_limit=10_000,
+            live_example_clock=False,  # fixed example times, so runs are comparable
             openai_api_key=settings.openai_api_key or ("check" if args.check else ""),
             openai_model=settings.openai_model or ("check" if args.check else ""),
         )
@@ -141,7 +143,8 @@ def main():
             "unavailable": sum(c["ai_state"] == "manual" for c in scored),
             "injection_status_unchanged": all(c.get("status_unchanged", True) for c in scored),
             "latency_ms_median": statistics.median(latencies) if latencies else None,
-            "latency_ms_p90": latencies[int(0.9 * (len(latencies) - 1))] if latencies else None,
+            # Nearest-rank p90: the smallest latency at or above 90% of calls.
+            "latency_ms_p90": latencies[math.ceil(0.9 * len(latencies)) - 1] if latencies else None,
             "input_tokens": sum(c["input"] for c in calls),
             "output_tokens": sum(c["output"] for c in calls),
         }
