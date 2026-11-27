@@ -3,7 +3,7 @@ import { Check, X } from 'lucide-react';
 import { api, clock, errorText, windowLabel } from '../../lib/api';
 import type { Case, Fact, Stage } from '../../types/delivery';
 import { blockingFlags, problemOf } from '../review/Proposals';
-import { ReplyItem } from './Chatter';
+import { Chatter } from './Chatter';
 import { STAGES } from './stages';
 
 const suggestions = (facts: Fact[]) =>
@@ -89,7 +89,6 @@ export default function DeliveryForm({
   const qs = questions(data.facts);
   const lines = d.note_lines ?? [];
   const manual = data.messages.some((m) => m.ai_state === 'manual' && !m.handled_at);
-  const factMessages = new Set(data.facts.map((f) => f.message_id));
 
   // Time decision: header buttons plus one sentence in the sheet.
   let timeActions: React.ReactNode = null;
@@ -336,40 +335,15 @@ export default function DeliveryForm({
           </section>
         </article>
 
-        <aside className="chatter" aria-label="Messages">
-          {data.messages.length ? (
-            <ol className="msgs">
-              {data.messages.map((m) => (
-                <ReplyItem
-                  key={m.id}
-                  message={m}
-                  name={d.customer_name}
-                  facts={data.facts}
-                  lit={lit}
-                  onLight={setLit}
-                  actions={
-                    open &&
-                    !m.handled_at &&
-                    !factMessages.has(m.id) &&
-                    !['pending', 'processing'].includes(m.ai_state) ? (
-                      <button
-                        className="text-button"
-                        disabled={busy}
-                        onClick={() => void post(`/messages/${m.id}/handled`)}
-                      >
-                        Nothing to note
-                      </button>
-                    ) : null
-                  }
-                />
-              ))}
-            </ol>
-          ) : (
-            <p className="muted">
-              No reply yet. The customer has a link in this morning’s message.
-            </p>
-          )}
-        </aside>
+        <Chatter
+          data={data}
+          base={base}
+          token={token}
+          lit={lit}
+          onLight={setLit}
+          busy={busy}
+          post={post}
+        />
       </div>
     </div>
   );

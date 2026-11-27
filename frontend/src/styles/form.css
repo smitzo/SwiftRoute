@@ -223,7 +223,7 @@
 }
 .msgs {
   display: grid;
-  gap: 14px;
+  gap: 6px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -301,4 +301,51 @@
   .statusbar span {
     padding: 4px 10px 4px 14px;
   }
+}
+
+.chatter > .actions {
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.copy-field {
+  font-size: var(--type-xs);
+}
+.paste {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+.msg-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+}
+.msg-actions:empty {
+  display: none;
+}
+.msg {
+  margin-block: 6px;
+}
+.msgs .log {
+  padding-left: 38px;
+  line-height: 1.4;
+  font-size: var(--type-xs);
+  color: var(--muted);
+}
+.msgs .log time {
+  margin-right: 4px;
+}
+.inline-field {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.inline-field input {
+  width: auto;
+  min-height: 28px;
+  padding: 2px 6px;
+  font-size: var(--type-xs);
 }
