@@ -170,5 +170,6 @@ def test_conditional_receiver_reaches_driver_without_pending_time(client):
     )
     response = client.post(base + f"/facts/{fact['id']}", headers=staff, json={"action": "confirm"})
     assert response.status_code == 200
-    assert "Only if customer is absent" in response.json()["delivery"]["driver_note"]
+    # The driver reads the label, which keeps the condition ("if absent").
+    assert "Reception may receive if absent" in response.json()["delivery"]["driver_note"]
     assert response.json()["delivery"]["status"] == "out_for_delivery"
