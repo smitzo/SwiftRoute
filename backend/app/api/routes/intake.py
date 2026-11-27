@@ -1,6 +1,6 @@
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, HTTPException, Request, Response
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, Response
 from pydantic import AwareDatetime, BaseModel, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -121,11 +121,12 @@ def customer_reply(
     session: SessionDep,
     response: Response,
     request: Request,
+    background: BackgroundTasks,
 ):
     message, duplicate = save_reply(session, delivery, payload)
     if not duplicate:
-        interpret_message(request.app, message.id)
-        session.refresh(message)
+        # Acknowledge first; interpretation runs after the response is sent.
+        background.add_task(interpret_message, request.app, message.id)
     response.status_code = 200 if duplicate else 201
     return {**message_view(message), "duplicate": duplicate}
 
@@ -146,14 +147,15 @@ def paste_reply(
     session: SessionDep,
     response: Response,
     request: Request,
+    background: BackgroundTasks,
 ):
     delivery = staff_delivery(delivery_id, run, session)
     message, duplicate = save_reply(
         session, delivery, payload, payload.source, payload.original_sent_at
     )
     if not duplicate:
-        interpret_message(request.app, message.id)
-        session.refresh(message)
+        # Acknowledge first; interpretation runs after the response is sent.
+        background.add_task(interpret_message, request.app, message.id)
     response.status_code = 200 if duplicate else 201
     return {**message_view(message), "duplicate": duplicate}
 
@@ -215,7 +217,12 @@ def set_original_time(
 
 @router.post("/operations/deliveries/{delivery_id}/messages/{message_id}/retry")
 def retry_interpretation(
-    delivery_id: str, message_id: str, run: StaffRun, session: SessionDep, request: Request
+    delivery_id: str,
+    message_id: str,
+    run: StaffRun,
+    session: SessionDep,
+    request: Request,
+    background: BackgroundTasks,
 ):
     settings = request.app.state.settings
     delivery = staff_delivery(delivery_id, run, session)
@@ -233,8 +240,7 @@ def retry_interpretation(
         )
     )
     session.commit()
-    interpret_message(request.app, message.id)
-    session.refresh(message)
+    background.add_task(interpret_message, request.app, message.id)
     return staff_message_view(message, settings)
 
 

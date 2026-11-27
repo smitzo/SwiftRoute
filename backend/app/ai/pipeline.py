@@ -1,9 +1,11 @@
+import logging
 from datetime import timedelta, timezone
 
 from sqlalchemy import select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 
+from backend.app.ai.client import InferenceUnavailable
 from backend.app.ai.prompt import SYSTEM_PROMPT, build_context
 from backend.app.ai.proposals import prepare_facts
 from backend.app.db.models import (
@@ -24,6 +26,8 @@ MANUAL_REASONS = {
     "too_long": "This reply is longer than the interpretation limit. Review it manually.",
 }
 STALL_GRACE = timedelta(seconds=60)
+# Logs carry identifiers, categories and usage only, never message text.
+log = logging.getLogger("swiftroute.ai")
 
 
 def aware(value):
@@ -122,10 +126,23 @@ def interpret_message(app, message_id):
     # No database transaction remains open during the bounded external request.
     try:
         result = app.state.interpreter.interpret(SYSTEM_PROMPT, context)
-    except Exception:
-        # Provider errors may contain sensitive request details. Never return their raw text.
-        mark_manual(app, message_id, "unavailable", "unavailable")
+    except InferenceUnavailable as exc:
+        # Provider errors may contain sensitive request details. Keep only the category.
+        log.warning("interpretation unavailable message=%s category=%s", message_id, exc.category)
+        mark_manual(app, message_id, "unavailable", exc.category)
         return
+    except Exception:
+        log.exception("interpretation failed unexpectedly message=%s", message_id)
+        mark_manual(app, message_id, "unavailable", "unexpected")
+        return
+    log.info(
+        "interpretation completed message=%s model=%s latency_ms=%s input=%s output=%s",
+        message_id,
+        settings.openai_model,
+        result.latency_ms,
+        result.input_tokens,
+        result.output_tokens,
+    )
 
     try:
         with app.state.sessions() as session:
@@ -149,4 +166,5 @@ def interpret_message(app, message_id):
             )
             session.commit()
     except Exception:
+        log.exception("saving proposals failed message=%s", message_id)
         mark_manual(app, message_id, "processing_failed", "processing_failed")

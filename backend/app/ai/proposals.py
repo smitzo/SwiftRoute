@@ -17,7 +17,56 @@ BLOCKING_FLAGS = {
     "missing_receiver_condition",
     "unsupported_signature",
     "unsupported_contact_preference",
+    "ambiguous_time",
 }
+CLOCK = re.compile(r"^(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm|a\.m\.?|p\.m\.?)?$")
+CLOCK_NOISE = re.compile(
+    r"\b(o'?clock|baje|bje|hrs|hours|ish|after|before|till|until|by|from|around|about)\b|~"
+)
+
+
+def resolve_clock(text, shift_start, shift_end, after=None):
+    """Convert a time as written to local minutes, or None when it is not one clear time.
+
+    Without AM/PM, an hour from 1 to 12 has two readings. Prefer the one after the range
+    start, then the one inside the driver shift; otherwise leave it for staff.
+    """
+    cleaned = CLOCK_NOISE.sub("", text.casefold().translate(APOSTROPHES)).strip()
+    if cleaned == "noon":
+        return 720
+    match = CLOCK.match(cleaned)
+    if not match:
+        return None
+    hour, minute = int(match.group(1)), int(match.group(2) or 0)
+    meridiem = (match.group(3) or "")[:1]
+    if hour > 23 or minute > 59 or (meridiem and not 1 <= hour <= 12):
+        return None
+    if meridiem:
+        return (hour % 12 + (12 if meridiem == "p" else 0)) * 60 + minute
+    if hour == 0 or hour >= 13:
+        return hour * 60 + minute
+    readings = sorted({(hour % 12) * 60 + minute, (hour % 12 + 12) * 60 + minute})
+    if after is not None:
+        readings = [r for r in readings if r > after]
+    if len(readings) == 1:
+        return readings[0]
+    in_shift = [r for r in readings if shift_start <= r <= shift_end]
+    return in_shift[0] if len(in_shift) == 1 else None
+
+
+def stored_value(model_value, driver):
+    """Turn model output into the stored value; report times that need staff to resolve."""
+    data = model_value.model_dump()
+    start_text, end_text = data.pop("start_time"), data.pop("end_time")
+    ambiguous = False
+    start = end = None
+    if start_text:
+        start = resolve_clock(start_text, driver.shift_start, driver.shift_end)
+        ambiguous |= start is None
+    if end_text:
+        end = resolve_clock(end_text, driver.shift_start, driver.shift_end, after=start)
+        ambiguous |= end is None
+    return {**data, "start_minute": start, "end_minute": end}, ambiguous
 
 
 APOSTROPHES = str.maketrans({"\u2019": "'", "\u2018": "'", "\u02bc": "'", "`": "'"})
@@ -89,10 +138,12 @@ def prepare_facts(session, delivery, message, extraction):
     ).all()
     facts = []
     for proposed in extraction.facts:
-        value = proposed.value.model_dump()
+        value, ambiguous = stored_value(proposed.value, driver)
         flags = field_flags(
             proposed.kind, value, proposed.quote, message, driver, run, proposed.uncertain
         )
+        if ambiguous:
+            flags.append("ambiguous_time")
         if any(f.kind == proposed.kind and f.value != value for f in confirmed):
             flags.append("conflicts_with_confirmed")
         facts.append(

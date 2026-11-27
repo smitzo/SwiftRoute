@@ -245,6 +245,9 @@ export default function CasePanel({
                     ? `Original time: ${new Date(m.original_sent_at).toLocaleString()}`
                     : 'Original sent time unknown · relative dates need clarification'}
                 </small>
+                {['pending', 'processing'].includes(m.ai_state) && (
+                  <small role="status">Interpreting… proposals appear here when ready.</small>
+                )}
                 {d.status !== 'delivered' && (
                   <div className="actions">
                     {m.retryable && (
@@ -351,7 +354,7 @@ export default function CasePanel({
                   disabled={busy || !draft.text.trim()}
                 >
                   <Send size={14} />
-                  {busy ? 'Saving and interpreting…' : 'Save reply'}
+                  {busy ? 'Saving…' : 'Save reply'}
                 </button>
                 <button
                   type="button"
