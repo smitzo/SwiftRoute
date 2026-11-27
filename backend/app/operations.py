@@ -1,10 +1,10 @@
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import select
 
-from .access import StaffRun
+from .access import StaffRun, staff_delivery
 from .dependencies import SessionDep
 from .models import CaseEvent, Delivery, Driver, Fact, Message, WindowRequest
 from .views import delivery_view
@@ -15,6 +15,17 @@ router = APIRouter(prefix="/api/operations")
 class OrderInput(BaseModel):
     action: Literal["up", "down", "time"]
     delivery_id: str | None = None
+
+
+class CompletionInput(BaseModel):
+    evidence: str = Field(min_length=8, max_length=500)
+
+    @field_validator("evidence")
+    @classmethod
+    def require_evidence(cls, value):
+        if len(value.strip()) < 8:
+            raise ValueError("Describe the explicit driver confirmation.")
+        return value
 
 
 def has_pending(session, delivery_id):
@@ -87,3 +98,20 @@ def reorder(payload: OrderInput, run: StaffRun, session: SessionDep):
     )
     session.commit()
     return stops(run, session)
+
+
+@router.post("/deliveries/{delivery_id}/complete")
+def complete(delivery_id: str, payload: CompletionInput, run: StaffRun, session: SessionDep):
+    delivery = staff_delivery(delivery_id, run, session)
+    if delivery.status != "delivered":
+        delivery.status = "delivered"
+        session.add(
+            CaseEvent(
+                run_id=run.id,
+                delivery_id=delivery.id,
+                kind="delivery_completed",
+                payload={"evidence": payload.evidence, "recorded_by": "staff"},
+            )
+        )
+        session.commit()
+    return delivery_view(session, delivery)
