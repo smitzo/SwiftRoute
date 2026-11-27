@@ -10,6 +10,15 @@ import type { DriverRoute, DriverStop } from '../types/delivery';
 
 type Queued = { id: string; note: string; at: string };
 
+/**
+ * Whether a failed send may still succeed later. Only a definite refusal (an invalid link, a stop
+ * not on this route) drops a queued delivery; no connection, a timeout, rate limiting or a server
+ * error (a sleeping free host answers 502/503 while it wakes) keep it on the phone.
+ */
+const worthRetrying = (e: unknown) =>
+  e instanceof ApiError &&
+  (e.status === 0 || e.status === 408 || e.status === 429 || e.status >= 500);
+
 function Stop({
   stop,
   index,
@@ -154,7 +163,7 @@ export default function Driver({ token }: { token: string }) {
         pending = pending.filter((q) => q.id !== item.id);
         saveQueue(pending);
       } catch (e) {
-        if (e instanceof ApiError && e.status === 0) return; // still offline; try again later
+        if (worthRetrying(e)) return; // not accepted yet; keep it and try again later
         pending = pending.filter((q) => q.id !== item.id);
         saveQueue(pending);
         setError(errorText(e));
@@ -164,6 +173,13 @@ export default function Driver({ token }: { token: string }) {
   useEffect(() => {
     if (online && queue.length) void flush();
   }, [online, queue.length, flush]);
+  useEffect(() => {
+    // A server that was briefly unavailable gets another try without waiting for a reconnect.
+    const timer = setInterval(() => {
+      if (navigator.onLine && readLocal<Queued[]>(queueKey, []).length) void flush();
+    }, 15000);
+    return () => clearInterval(timer);
+  }, [flush, queueKey]);
   async function delivered(stop: DriverStop, note: string) {
     const item = { id: stop.id, note, at: new Date().toISOString() };
     if (!navigator.onLine) {
@@ -180,7 +196,7 @@ export default function Driver({ token }: { token: string }) {
         }),
       );
     } catch (e) {
-      if (e instanceof ApiError && e.status === 0) saveQueue([...queue, item]);
+      if (worthRetrying(e)) saveQueue([...queue.filter((q) => q.id !== stop.id), item]);
       else setError(errorText(e));
     } finally {
       setBusy(false);
