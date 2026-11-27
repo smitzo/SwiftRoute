@@ -1,31 +1,33 @@
 import type { ReactNode } from 'react';
-import { CheckCircle2, Quote, Sparkles, TriangleAlert } from 'lucide-react';
-import { windowLabel } from '../../lib/api';
+import { Check, TriangleAlert } from 'lucide-react';
+import { clock } from '../../lib/api';
 import type { Fact, FactKind, Message } from '../../types/delivery';
 import Empty from '../../components/Empty';
+import { numberedFacts } from './evidence';
 
 export const factLabels: Record<FactKind, string> = {
-  delivery_window: 'Delivery availability',
-  call_availability: 'Call availability',
-  entrance: 'Entrance instructions',
-  receiver: 'Permitted receiver',
-  contact_preference: 'Contact preference',
+  delivery_window: 'Delivery time',
+  call_availability: 'Calls',
+  entrance: 'Entrance',
+  receiver: 'Receiver',
+  contact_preference: 'Contact',
   question: 'Open question',
 };
-const flags: Record<string, string> = {
-  unsupported_quote: 'Evidence does not match the reply',
-  outside_shift: 'Outside driver shift',
-  unbounded_window: 'Needs an exact start and end',
-  invalid_time: 'Invalid time range',
-  missing_original_time: 'Original time needed for a relative date',
-  different_service_date: 'Different delivery date',
-  invalid_date: 'Invalid date',
-  negation_mismatch: 'Check availability direction',
-  missing_receiver_condition: 'Receiver permission has a condition',
-  unsupported_signature: 'Signing was not authorized',
-  unsupported_contact_preference: 'Contact preference needs evidence',
-  needs_clarification: 'Needs clarification',
-  conflicts_with_confirmed: 'Differs from confirmed information',
+const flagLabels: Record<string, string> = {
+  unsupported_quote: 'Quote not found in the reply',
+  outside_shift: 'Outside the driver’s shift',
+  unbounded_window: 'No end time',
+  invalid_time: 'End is before start',
+  missing_original_time: 'Needs the original send time',
+  different_service_date: 'Different delivery day',
+  invalid_date: 'Unreadable date',
+  negation_mismatch: 'Check whether calls are allowed or not',
+  missing_receiver_condition: 'Condition missing',
+  unsupported_signature: 'Signing was not mentioned',
+  unsupported_contact_preference: 'Contact preference not in the reply',
+  ambiguous_time: 'Could be AM or PM',
+  needs_clarification: 'Unclear',
+  conflicts_with_confirmed: 'Differs from a confirmed fact',
 };
 export const blockingFlags = new Set([
   'unsupported_quote',
@@ -39,137 +41,158 @@ export const blockingFlags = new Set([
   'missing_receiver_condition',
   'unsupported_signature',
   'unsupported_contact_preference',
+  'ambiguous_time',
 ]);
+const modeLabels: Record<string, string> = {
+  unavailable_before: 'no calls before',
+  unavailable_after: 'no calls after',
+  unavailable_between: 'no calls between',
+  available_before: 'calls before',
+  available_after: 'calls after',
+  available_between: 'calls between',
+};
 
 export function FactDetails({ fact }: { fact: Fact }) {
   const v = fact.value;
+  const times = [v.start_minute, v.end_minute]
+    .map((m) => (m == null ? null : clock(m)))
+    .filter(Boolean)
+    .join('–');
+  const detail = [v.mode && modeLabels[v.mode], times, v.service_date].filter(Boolean).join(' · ');
   return (
     <>
-      <p className="fact-value">{v.label}</p>
-      {(v.start_minute != null || v.end_minute != null) && (
-        <p className="fact-detail">
-          {v.mode ? v.mode.replaceAll('_', ' ') + ' · ' : ''}
-          {v.start_minute == null
-            ? `until ${windowLabel(v.end_minute ?? null, null).replace(' onward', '')}`
-            : windowLabel(v.start_minute, v.end_minute ?? null)}
-          {v.service_date ? ` · ${v.service_date}` : ''}
-        </p>
+      <strong className="fact-label">{v.label}</strong>
+      {detail && <span className="fact-detail num">{detail}</span>}
+      {v.condition && <span className="fact-detail">Only if: {v.condition}</span>}
+      {fact.kind === 'receiver' && (
+        <span className="fact-detail">Receiving only. This does not allow signing.</span>
       )}
-      {v.receiver && <p className="fact-detail">Receiver: {v.receiver}</p>}
-      {v.condition && <p className="fact-condition">Only under this condition: {v.condition}</p>}
     </>
+  );
+}
+
+function FlagChips({ flags, shiftEnd }: { flags: string[]; shiftEnd: string }) {
+  const shown = flags.filter((f) => f !== 'needs_clarification' || flags.length === 1);
+  if (!shown.length) return null;
+  return (
+    <span className="fact-flags">
+      {shown.map((flag) => (
+        <span className={`chip ${blockingFlags.has(flag) ? 'chip-bad' : 'chip-warn'}`} key={flag}>
+          {flag === 'outside_shift'
+            ? `Outside shift · ends ${shiftEnd}`
+            : flagLabels[flag] || flag.replaceAll('_', ' ')}
+        </span>
+      ))}
+    </span>
   );
 }
 
 export default function Proposals({
   facts,
   messages,
+  shiftEnd,
+  lit,
+  onLight,
   renderActions,
   manualForm,
 }: {
   facts: Fact[];
   messages: Message[];
+  shiftEnd: string;
+  lit: string | null;
+  onLight: (id: string | null) => void;
   renderActions?: (fact: Fact) => ReactNode;
   manualForm?: ReactNode;
 }) {
-  const pending = facts.filter((f) => f.state === 'proposed' || f.state === 'invalid');
-  const confirmed = facts.filter((f) => f.state === 'confirmed');
-  const manual = messages.filter((m) => m.ai_state === 'manual');
+  const numbered = numberedFacts(facts);
+  const questions = facts.filter((f) => f.kind === 'question' && f.state === 'proposed');
+  const earlier = facts.filter((f) => ['rejected', 'superseded'].includes(f.state));
+  const open = numbered.filter((f) => f.state !== 'confirmed').length;
+  const manual = messages.filter((m) => m.ai_state === 'manual' && !m.handled_at);
   return (
-    <section className="panel">
+    <section className="panel proposals-panel" aria-labelledby="proposals-heading">
       <div className="panel-heading">
-        <div>
-          <span className="eyebrow">REVIEW BEFORE USE</span>
-          <h2>
-            <Sparkles size={17} />
-            Proposed facts
-          </h2>
-        </div>
-        <span className="counter">{pending.length}</span>
+        <h2 id="proposals-heading">Proposed from the replies</h2>
+        <span className="counter">
+          {open ? `${open} to review` : numbered.length ? 'All reviewed' : ''}
+        </span>
       </div>
-      <div className="proposal-intro">
-        Each proposal stays out of the driver’s instructions until you confirm it. Compare the value
-        with its original words, including conditions.
-      </div>
-      {manual.length > 0 && (
-        <div className="manual-notice notice notice-warning">
-          <TriangleAlert size={17} />
-          <div>
-            <strong>Manual review needed</strong>
-            <p>
-              {manual[manual.length - 1].ai_detail ||
-                'Automatic interpretation was unavailable. The original replies are saved.'}
-            </p>
-            <span>
-              Read the reply and add a quoted fact below. No AI result has been substituted.
-            </span>
-          </div>
-        </div>
-      )}
-      {!pending.length && !confirmed.length && (
-        <Empty title={messages.length ? 'No proposed facts yet' : 'Start with a customer reply'}>
-          {messages.length
-            ? 'Use the original conversation to create a fact when interpretation is unavailable or the reply has no actionable details.'
-            : 'A natural reply can contain several separate instructions. Review each one on its own.'}
-        </Empty>
-      )}
-      <div className="proposals">
-        {pending.map((f) => (
-          <article
-            className={`fact-card ${f.kind === 'question' ? 'question-card' : ''}`}
-            key={f.id}
-          >
-            <div className="fact-top">
-              <strong>{factLabels[f.kind]}</strong>
-              <span className="badge">
-                {f.origin === 'manual' ? 'Staff proposal' : 'OpenAI proposal'}
-              </span>
-            </div>
-            <FactDetails fact={f} />
-            <blockquote>
-              <Quote size={14} />
-              <span>{f.quote}</span>
-            </blockquote>
-            {f.flags.length > 0 && (
-              <div className="fact-flags">
-                {f.flags.map((flag) => (
-                  <span className="badge badge-pending" key={flag}>
-                    {flags[flag] || flag.replaceAll('_', ' ')}
-                  </span>
-                ))}
-              </div>
-            )}
-            {renderActions?.(f)}
-          </article>
-        ))}
-      </div>
-      {confirmed.length > 0 && (
-        <div className="confirmed-facts">
-          <h3>
-            <CheckCircle2 size={16} />
-            Confirmed facts
-          </h3>
-          {confirmed.map((f) => (
-            <div className="confirmed-fact" key={f.id}>
-              <strong>{factLabels[f.kind]}</strong>
-              <FactDetails fact={f} />
-            </div>
-          ))}
-        </div>
-      )}
-      {manualForm}
-      {facts.some((f) => ['rejected', 'superseded'].includes(f.state)) && (
-        <details className="past-facts">
-          <summary>Earlier decisions</summary>
-          {facts
-            .filter((f) => ['rejected', 'superseded'].includes(f.state))
-            .map((f) => (
-              <p key={f.id}>
-                <span className="badge">{f.state}</span> {factLabels[f.kind]} · {f.value.label}
+      <div className="section-body">
+        {manual.length > 0 && (
+          <div className="notice notice-warning" role="status">
+            <TriangleAlert size={16} />
+            <div>
+              <strong>Read this reply yourself</strong>
+              <p>
+                {manual[manual.length - 1].ai_detail ||
+                  'Automatic reading was unavailable. The original reply is saved.'}{' '}
+                Add facts below with a quote from the reply, or retry reading it.
               </p>
+            </div>
+          </div>
+        )}
+        {!numbered.length && !questions.length && (
+          <Empty title={messages.length ? 'Nothing proposed yet' : 'No replies yet'}>
+            {messages.length
+              ? 'Proposals appear here once a reply has been read. Each one quotes the reply exactly.'
+              : 'One reply can hold several instructions. Each becomes its own proposal to review.'}
+          </Empty>
+        )}
+        {numbered.length > 0 && (
+          <ol className="facts">
+            {numbered.map((f, i) => (
+              <li
+                key={f.id}
+                className={`fact ${lit === f.id ? 'lit' : ''} ${f.state === 'invalid' ? 'invalid' : ''}`}
+                onMouseEnter={() => onLight(f.id)}
+                onMouseLeave={() => onLight(null)}
+                onFocus={() => onLight(f.id)}
+                onBlur={() => onLight(null)}
+              >
+                <span className="fact-n num">{i + 1}</span>
+                <span className="fact-kind">{factLabels[f.kind]}</span>
+                <div className="fact-value">
+                  <FactDetails fact={f} />
+                  <q>{f.quote}</q>
+                  <FlagChips flags={f.flags} shiftEnd={shiftEnd} />
+                  {f.origin === 'manual' && <span className="fact-detail">Added by staff</span>}
+                </div>
+                {f.state === 'confirmed' ? (
+                  <span className="fact-confirmed">
+                    <Check size={14} />
+                    Confirmed
+                  </span>
+                ) : (
+                  renderActions?.(f)
+                )}
+              </li>
             ))}
-        </details>
-      )}
+          </ol>
+        )}
+        {questions.map((q) => (
+          <div className="question" key={q.id}>
+            <span className="chip chip-plain">Open</span>
+            <p>{q.value.label}</p>
+            {renderActions?.(q)}
+          </div>
+        ))}
+        {manualForm}
+        {earlier.length > 0 && (
+          <details className="earlier">
+            <summary>Earlier decisions · {earlier.length}</summary>
+            <ul>
+              {earlier.map((f) => (
+                <li key={f.id}>
+                  <span className="chip chip-plain">
+                    {f.state === 'rejected' ? 'Rejected' : 'Replaced'}
+                  </span>
+                  {factLabels[f.kind]} · {f.value.label}
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
+      </div>
     </section>
   );
 }

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ArrowUpRight, Copy, MessageSquarePlus, Send } from 'lucide-react';
-import { api, customerLink, errorText, sourceTime, windowLabel } from '../../lib/api';
+import { api, clock, customerLink, errorText, sourceTime, windowLabel } from '../../lib/api';
 import { newDraft, readLocal, writeLocal } from '../../lib/storage';
 import type { Draft } from '../../lib/storage';
 import type { Case, Delivery, Fact, Message } from '../../types/delivery';
@@ -390,6 +390,9 @@ export default function CasePanel({
         <Proposals
           facts={data.facts}
           messages={data.messages}
+          shiftEnd={clock(d.driver.shift_end)}
+          lit={lit}
+          onLight={setLit}
           renderActions={
             open
               ? (fact) => (

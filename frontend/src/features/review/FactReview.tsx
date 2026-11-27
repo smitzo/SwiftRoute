@@ -44,13 +44,15 @@ function ValueFields({
                 <option value="unspecified">Choose direction…</option>
                 <option value="unavailable_before">No calls before a time</option>
                 <option value="available_after">Calls after a time</option>
+                <option value="unavailable_after">No calls after a time</option>
+                <option value="available_before">Calls before a time</option>
                 <option value="unavailable_between">No calls during a range</option>
                 <option value="available_between">Calls during a range</option>
               </select>
             </label>
           )}
           <div className="form-grid">
-            {mode !== 'unavailable_before' && (
+            {!['unavailable_before', 'available_before'].includes(mode) && (
               <label>
                 {kind === 'delivery_window' ? 'Delivery start' : 'Start time'}
                 <input
@@ -61,9 +63,13 @@ function ValueFields({
                 />
               </label>
             )}
-            {mode !== 'available_after' && (
+            {!['available_after', 'unavailable_after'].includes(mode) && (
               <label>
-                {mode === 'unavailable_before' ? 'No calls before' : 'End time'}
+                {mode === 'unavailable_before'
+                  ? 'No calls before'
+                  : mode === 'available_before'
+                    ? 'Calls before'
+                    : 'End time'}
                 <input
                   type="time"
                   required
@@ -123,10 +129,10 @@ export function FactReview({
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState<FactValue>(fact.value);
   const [reason, setReason] = useState('');
-  const [reviewed, setReviewed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const blocked = fact.flags.some((flag) => blockingFlags.has(flag));
+  const question = fact.kind === 'question';
   async function decide(action: 'confirm' | 'correct' | 'reject') {
     setBusy(true);
     setError('');
@@ -145,26 +151,60 @@ export function FactReview({
   }
   return (
     <div className="review-actions">
+      <div className="fact-actions">
+        {!question && (
+          <>
+            <button
+              className="btn btn-primary btn-small"
+              disabled={busy || blocked || editing}
+              title={blocked ? 'Correct this fact or ask the customer first' : undefined}
+              onClick={() => void decide('confirm')}
+            >
+              <Check size={14} />
+              Confirm
+            </button>
+            <button
+              className="btn btn-small"
+              disabled={busy || editing}
+              onClick={() => {
+                setValue(fact.value);
+                setEditing(true);
+              }}
+            >
+              <PencilLine size={14} />
+              Correct
+            </button>
+          </>
+        )}
+        <button
+          className="btn btn-ghost btn-small"
+          disabled={busy || editing}
+          onClick={() => void decide('reject')}
+        >
+          <X size={14} />
+          {question ? 'Dismiss' : 'Reject'}
+        </button>
+      </div>
       {error && (
-        <div className="notice notice-error" role="alert">
+        <div className="notice notice-error fact-wide" role="alert">
           {error}
         </div>
       )}
-      {editing ? (
+      {editing && (
         <form
-          className="fact-editor"
+          className="fact-editor fact-wide"
           onSubmit={(e) => {
             e.preventDefault();
             void decide('correct');
           }}
         >
           <p className="fine-print">
-            Correct only from the original reply. For a new delivery promise, ask the customer to
-            choose an offered window.
+            Correct only from what the customer wrote. To change the delivery time, offer windows
+            instead.
           </p>
           <ValueFields kind={fact.kind} value={value} onChange={setValue} />
           <label>
-            Reason for correction
+            Reason for the correction
             <input
               required
               maxLength={500}
@@ -186,57 +226,6 @@ export function FactReview({
             </button>
           </div>
         </form>
-      ) : (
-        <>
-          {!blocked && fact.kind !== 'question' && (
-            <label className="check-label">
-              <input
-                type="checkbox"
-                checked={reviewed}
-                onChange={(e) => setReviewed(e.target.checked)}
-              />
-              I checked the source words, timing and conditions.
-            </label>
-          )}
-          {blocked && (
-            <p className="fine-print">
-              Resolve the warning through a supported correction or a fresh customer reply.
-            </p>
-          )}
-          <div className="actions">
-            {fact.kind !== 'question' && (
-              <>
-                <button
-                  className="btn btn-primary btn-small"
-                  disabled={busy || blocked || !reviewed}
-                  onClick={() => void decide('confirm')}
-                >
-                  <Check size={14} />
-                  Confirm fact
-                </button>
-                <button
-                  className="btn btn-outline btn-small"
-                  disabled={busy}
-                  onClick={() => {
-                    setValue(fact.value);
-                    setEditing(true);
-                  }}
-                >
-                  <PencilLine size={14} />
-                  Correct
-                </button>
-              </>
-            )}
-            <button
-              className="btn btn-ghost btn-small"
-              disabled={busy}
-              onClick={() => void decide('reject')}
-            >
-              <X size={14} />
-              {fact.kind === 'question' ? 'Dismiss question' : 'Reject'}
-            </button>
-          </div>
-        </>
       )}
     </div>
   );
@@ -280,9 +269,9 @@ export function ManualFact({
     <details className="manual-form">
       <summary>
         <Plus size={16} />
-        Add a fact manually
+        Add a fact yourself
       </summary>
-      <form onSubmit={submit} className="section-body">
+      <form onSubmit={submit} className="manual-body">
         <p className="fine-print">
           Use this when interpretation is unavailable or misses a detail. Manual facts still need a
           source quote and a separate confirmation.
