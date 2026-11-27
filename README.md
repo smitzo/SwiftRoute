@@ -130,9 +130,9 @@ Process variables take precedence over file values, then defaults apply. Do not 
 | `OPENAI_API_KEY`, `OPENAI_MODEL` | Server-only inference; empty values keep manual mode |
 | `OPENAI_BASE_URL`, `INFERENCE_API` | Optional OpenAI-compatible server (for example a local model; key optional) and `responses` (default) or `chat` structured output |
 | `INFERENCE_TIMEOUT` | 20 seconds; positive and at most 60 |
-| `DAILY_CALL_LIMIT`, `RUN_CALL_LIMIT`, `DELIVERY_CALL_LIMIT` | 100 / 6 / 4 attempts; 0 disables interpretation |
+| `DAILY_CALL_LIMIT`, `RUN_CALL_LIMIT`, `DELIVERY_CALL_LIMIT` | 100 / 20 / 6 model calls (reading replies and drafting answers); 0 disables them |
 | `DAILY_EXAMPLE_LIMIT` | 200 new examples per UTC day; protects the shared demo database |
-| `LIVE_EXAMPLE_CLOCK` | `true`: a new example day starts in progress at the current local time (earlier stops delivered, one per route left running late, demo stops moved ahead). Tests use fixed times |
+| `LIVE_EXAMPLE_CLOCK` | `true`: a new example day starts in progress at the current local time (earlier stops delivered, one per route left running late, demo stops moved ahead). Outside 09:00-17:00 the example runs on a demo clock starting 11:30. Tests use fixed times |
 | `ALLOWED_ORIGINS` | Development frontend origins, comma separated |
 | `VITE_API_BASE_URL` | Public browser API origin; empty for same-origin requests |
 | `SWIFTROUTE_API_TARGET` | Vite proxy target; default `http://127.0.0.1:8017` |

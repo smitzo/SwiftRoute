@@ -44,6 +44,11 @@ export default function Landing() {
         role,
       });
       const session = saveSession(example, clean, role);
+      if (role === 'dispatcher') {
+        // The office should open with real work on it: load the six sample replies, which the
+        // server reads in the background. A failure here only means an emptier board.
+        await api('/api/operations/demo-replies', example.staff_token, {}).catch(() => null);
+      }
       window.location.assign(roleLink(session, role));
     } catch (e) {
       setError(errorText(e));

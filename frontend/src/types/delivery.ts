@@ -83,6 +83,7 @@ export type Case = {
 export type Stops = {
   driver_token?: string | null;
   staff_name?: string | null;
+  demo_clock?: string | null;
   drivers?: DriverLink[];
   service_date: string;
   timezone: string;

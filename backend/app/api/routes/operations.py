@@ -8,7 +8,7 @@ from backend.app.api.auth import StaffRun, staff_delivery
 from backend.app.api.dependencies import SessionDep
 from backend.app.db.models import CaseEvent, Delivery, Driver
 from backend.app.services.notes import stage
-from backend.app.services.presenters import delivery_view, iso
+from backend.app.services.presenters import delivery_view, example_now, iso
 from backend.app.services.route import reorder
 
 router = APIRouter(prefix="/api/operations")
@@ -65,6 +65,7 @@ def stops(run: StaffRun, session: SessionDep):
     return {
         "driver_token": driver.access_token,
         "staff_name": run.staff_name,
+        "demo_clock": example_now(run).strftime("%H:%M") if run.clock_offset_minutes else None,
         "service_date": run.service_date,
         "timezone": run.timezone,
         "driver": {

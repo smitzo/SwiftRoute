@@ -107,6 +107,14 @@ export default function Operations({ token }: { token: string }) {
         </nav>
         <div className="nav-end">
           {data?.staff_name && <span className="nav-user">{data.staff_name} · Dispatcher</span>}
+          {data?.demo_clock && (
+            <span
+              className="ai-status"
+              title="Opened outside working hours, so this example runs on a demo clock"
+            >
+              Demo clock <span className="num">{data.demo_clock}</span>
+            </span>
+          )}
           <span
             className="ai-status"
             title={

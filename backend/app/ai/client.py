@@ -67,7 +67,9 @@ class OpenAIInterpreter:
                 raise InferenceUnavailable("not_configured")
             self.client = openai.OpenAI(
                 api_key=self.settings.openai_api_key or "not-needed",
-                base_url=self.settings.openai_base_url or None,
+                # Explicit default: the SDK would otherwise read OPENAI_BASE_URL from the
+                # environment, which Compose sets to an empty string when it is not configured.
+                base_url=self.settings.openai_base_url or "https://api.openai.com/v1",
                 timeout=self.settings.inference_timeout,
                 max_retries=0,
             )
