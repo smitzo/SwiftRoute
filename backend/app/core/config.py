@@ -43,8 +43,9 @@ class Settings:
     openai_model: str = ""
     inference_timeout: float = 20
     daily_call_limit: int = 100
-    run_call_limit: int = 12
+    run_call_limit: int = 6
     delivery_call_limit: int = 4
+    daily_example_limit: int = 200
     max_message_length: int = 2000
     app_env: str = "local"
     port: int = 8000
@@ -61,9 +62,10 @@ class Settings:
             ("DAILY_CALL_LIMIT", self.daily_call_limit),
             ("RUN_CALL_LIMIT", self.run_call_limit),
             ("DELIVERY_CALL_LIMIT", self.delivery_call_limit),
+            ("DAILY_EXAMPLE_LIMIT", self.daily_example_limit),
         ):
             if value < 0:
-                raise ValueError(f"{key} must be a nonnegative integer; 0 disables interpretation.")
+                raise ValueError(f"{key} must be a nonnegative integer; 0 disables it.")
         if not 1 <= self.port <= 65535:
             raise ValueError("PORT must be between 1 and 65535.")
         for origin in self.allowed_origins:
@@ -88,8 +90,9 @@ class Settings:
             openai_model=values.get("OPENAI_MODEL", "").strip(),
             inference_timeout=number(values, "INFERENCE_TIMEOUT", "20", float),
             daily_call_limit=number(values, "DAILY_CALL_LIMIT", "100", int),
-            run_call_limit=number(values, "RUN_CALL_LIMIT", "12", int),
+            run_call_limit=number(values, "RUN_CALL_LIMIT", "6", int),
             delivery_call_limit=number(values, "DELIVERY_CALL_LIMIT", "4", int),
+            daily_example_limit=number(values, "DAILY_EXAMPLE_LIMIT", "200", int),
             app_env=values.get("APP_ENV", "local").strip(),
             port=number(values, "PORT", "8000", int),
             allowed_origins=tuple(
