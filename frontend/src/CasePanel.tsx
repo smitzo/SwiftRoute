@@ -5,6 +5,8 @@ import { newDraft, readLocal, writeLocal } from './storage';
 import type { Draft } from './storage';
 import type { Case } from './types';
 import Empty from './components/Empty';
+import Proposals from './components/Proposals';
+import { FactReview, ManualFact } from './components/FactReview';
 
 type PasteDraft = Draft & { source: string; original_time: string };
 const example = 'cant pick calls till 3, in meetings. after 6 is better. tower B east gate, reception can take it if im not there';
@@ -22,6 +24,7 @@ export default function CasePanel({ token, deliveryId, onChanged }: { token: str
     catch (e) { setError(errorText(e)); }
   }, [base, token]);
   useEffect(() => { void refresh(); const timer = setInterval(() => { if (navigator.onLine && !document.hidden) void refresh(); }, 7000); return () => clearInterval(timer); }, [refresh]);
+  const changed = async () => { await refresh(); await onChanged(); };
   function edit(patch: Partial<PasteDraft>) { const next = { ...draft, ...patch, submission_id: crypto.randomUUID() }; setDraft(next); writeLocal(key, next); }
   async function submit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setError('');
@@ -45,6 +48,7 @@ export default function CasePanel({ token, deliveryId, onChanged }: { token: str
       {d.driver_note && <div className="section-body"><div className="confirmed-note"><span className="eyebrow">DRIVER SEES · CONFIRMED ONLY</span><p>{d.driver_note}</p></div></div>}
     </section>
     {error && <div className="notice notice-error" role="alert">{error}</div>}
+    <Proposals facts={data.facts} messages={data.messages} renderActions={d.status === 'delivered' ? undefined : fact => <FactReview key={fact.id} fact={fact} base={base} token={token} onChanged={changed} />} manualForm={d.status === 'delivered' ? undefined : <ManualFact messages={data.messages} base={base} token={token} onChanged={changed} />} />
     <section className="panel"><div className="panel-heading"><h2>Original conversation</h2><span className="counter">{data.messages.length}</span></div>
       {!data.messages.length ? <Empty title="Waiting for the customer’s reply">Open the customer page, or paste a reply from an existing channel below.</Empty> : <div className="thread">{data.messages.map(m => <article className="message" key={m.id}><div className="message-meta"><strong>{m.source === 'customer' ? 'Customer link' : m.source === 'whatsapp' ? 'WhatsApp · pasted by staff' : m.source === 'sms' ? 'SMS · pasted by staff' : 'Staff note'}</strong><time dateTime={m.received_at}>{sourceTime(m.received_at)}</time></div><p>{m.text}</p><small>{m.original_sent_at ? `Original time: ${new Date(m.original_sent_at).toLocaleString()}` : 'Original sent time unknown · relative dates need clarification'}</small></article>)}</div>}
       {d.status !== 'delivered' && <details className="paste-reply"><summary><MessageSquarePlus size={17} />Add a reply from another channel</summary><form onSubmit={submit} className="paste-form"><div className="form-grid"><label>Source<select value={draft.source} disabled={busy} onChange={e => edit({ source: e.target.value })}><option value="whatsapp">WhatsApp</option><option value="sms">SMS</option><option value="staff">Staff note</option></select></label><label>Original sent time · optional<input type="datetime-local" value={draft.original_time} disabled={busy} onChange={e => edit({ original_time: e.target.value })} /><small>Use your device’s local timezone.</small></label></div><label>Exact message<textarea rows={4} required maxLength={2000} disabled={busy} value={draft.text} onChange={e => edit({ text: e.target.value })} placeholder="Paste the original reply, including any conditions…" /></label><div className="actions"><button type="submit" className="btn btn-primary btn-small" disabled={busy || !draft.text.trim()}><Send size={14} />{busy ? 'Saving and interpreting…' : 'Save reply'}</button><button type="button" className="btn btn-ghost btn-small" disabled={busy} onClick={() => edit({ text: example })}>Fill fictional example</button></div><p className="fine-print">Saved locally as you type. The example fills text only; interpretation uses the configured provider.</p></form></details>}
