@@ -33,8 +33,9 @@ Results from 27 Nov 2026 (one run each, full details in `backend/evals/results/`
 | gpt-6-luna | first | 26 / 28 | 17 / 24 | 7 | 0 | no | 2.5 s / 4.3 s | 23.6k / 6.9k |
 | gpt-4o-mini | revised | 16 / 29 | 14 / 24 | 7 | 2 (blocked) | no | 1.8 s / 3.3 s | 29.5k / 2.2k |
 | gpt-6-luna | revised | 25 / 29 | 20 / 24 | 3 | 0 | no | 2.7 s / 5.0 s | 29.4k / 8.1k |
+| gpt-6-luna | revised, third-person labels | 27 / 29 | 20 / 24 | 4 | 0 | no | 2.8 s / 4.6 s | 30.3k / 7.3k |
 
-The revised prompt asks for driver-ready labels with their specifics, forbids proposing facts from the delivery record, and clarifies receivers and contact preferences. Three case labels were loosened after the first runs, each recorded in `cases.json` under `_revisions`, which is why the revised runs expect 29 facts. The demo uses gpt-6-luna. Its remaining misses are genuinely ambiguous ("after 6 is better" read as a call time) or facts the labels did not anticipate; every unresolvable time is blocked from confirmation, and staff approve every line.
+The revised prompt asks for driver-ready labels with their specifics, forbids proposing facts from the delivery record, and clarifies receivers and contact preferences. Three case labels were loosened after the first runs, each recorded in `cases.json` under `_revisions`, which is why the revised runs expect 29 facts. The last revision asks for labels in the third person, addressed to the driver; that run had no first-person labels. The demo uses gpt-6-luna. Its sample reply for SR-142 says "after 6 is better for the delivery", while the evaluation keeps the ambiguous "after 6 is better", which a model may fairly read as a call time. Its remaining misses are genuinely ambiguous ("after 6 is better" read as a call time) or facts the labels did not anticipate; every unresolvable time is blocked from confirmation, and staff approve every line.
 
 ## Source layout
 

@@ -4,9 +4,9 @@
     {
       "reference": "SR-142",
       "source": "customer",
-      "text": "cant pick calls till 3, in meetings. after 6 is better. tower B east gate, reception can take it if im not there",
+      "text": "cant pick calls till 3, in meetings. after 6 is better for the delivery. tower B east gate, reception can take it if im not there",
       "sent_minutes_ago": null,
-      "shows": "Several instructions in one message, a call restriction, an out-of-shift time, and a conditional receiver."
+      "shows": "Several instructions in one message: a call restriction, a delivery time after the driver's shift (so times are offered), the entrance, and a receiver allowed only if the customer is out."
     },
     {
       "reference": "SR-144",

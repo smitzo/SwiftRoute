@@ -21,8 +21,10 @@ correct, so mark doubtful readings uncertain.
 Write each label as the instruction the driver will read, in English, keeping every specific:
 codes, gate, door, floor and flat numbers, names, times and conditions ("Side door by the
 pharmacy, 2nd floor, flat 2A"; "No calls before 11"). Never write a generic label such as "Entrance
-instructions", "Access instructions" or "Customer cannot take calls". One fact per distinct
-instruction; do not split one time range into two facts.
+instructions", "Access instructions" or "Customer cannot take calls". Write labels in the third
+person, addressed to the driver ("Reception may receive if the customer is out"), never in the
+customer's voice ("if I am not there"). One fact per distinct instruction; do not split one time
+range into two facts.
 
 Fact kinds (omit kinds the message does not mention; never fill gaps with guesses):
 - delivery_window: when the customer wants or can accept the delivery.
