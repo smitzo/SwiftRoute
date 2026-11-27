@@ -8,7 +8,7 @@ const revision = createHash('sha256')
   .digest('hex')
   .slice(0, 16);
 const assets = files.map((file) => '/assets/' + file);
-const pages = ['/', '/operations', '/customer'];
+const pages = ['/', '/operations', '/customer', '/driver'];
 const source = `
 const CACHE = 'swiftroute-shell-${revision}';
 const ASSETS = ${JSON.stringify(assets)};

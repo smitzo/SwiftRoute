@@ -1,0 +1,157 @@
+/* Driver page: a phone in a van. Big targets, the next stop first, nothing to interpret. */
+.driver-page {
+  min-height: 100vh;
+  background: var(--bg);
+}
+.d-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-block: 14px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+.d-header div {
+  display: grid;
+}
+.d-header span {
+  font-size: var(--type-xs);
+  color: var(--muted);
+}
+.d-main {
+  display: grid;
+  gap: 12px;
+  max-width: 520px;
+  margin: 0 auto;
+  padding-block: 14px 32px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.d-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: var(--type-small);
+  font-weight: 500;
+}
+.d-stops {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.d-stop {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+.d-stop.next {
+  border-color: var(--accent);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.d-stop-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.d-n {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--ink);
+  font-size: var(--type-xs);
+}
+.d-time {
+  font-size: var(--type-large);
+}
+.d-stop-body {
+  display: grid;
+  gap: 4px;
+}
+.d-name {
+  font-size: var(--type-large);
+  font-weight: 600;
+}
+.d-address {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  font-size: var(--type-small);
+  color: var(--muted);
+}
+.d-address svg {
+  flex: none;
+  margin-top: 3px;
+}
+.d-notes {
+  display: grid;
+  gap: 5px;
+  margin: 6px 0 0;
+  padding: 10px 12px;
+  list-style: none;
+  border: 1px solid var(--ink);
+  font-size: var(--type-body);
+  font-weight: 500;
+}
+.d-notes li {
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr);
+  gap: 6px;
+}
+.d-notes li::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  margin-top: 8px;
+  background: var(--ink);
+}
+.d-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.d-actions .btn-primary,
+.d-actions .d-deliver {
+  flex: 1;
+  min-height: 44px;
+}
+.d-move {
+  display: flex;
+  gap: 6px;
+}
+.d-move .icon-button {
+  width: 44px;
+  height: 44px;
+}
+.d-confirm {
+  display: grid;
+  gap: 10px;
+}
+.d-done summary {
+  cursor: pointer;
+  font-size: var(--type-small);
+  font-weight: 500;
+}
+.d-done ul {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--type-small);
+  color: var(--muted);
+}
+.d-done li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.d-done svg {
+  color: var(--ok);
+}
