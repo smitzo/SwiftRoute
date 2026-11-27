@@ -49,6 +49,8 @@ class Settings:
     run_call_limit: int = 6
     delivery_call_limit: int = 4
     daily_example_limit: int = 200
+    # Start example days "in progress" at the current local time (off in tests for determinism).
+    live_example_clock: bool = False
     max_message_length: int = 2000
     app_env: str = "local"
     port: int = 8000
@@ -104,6 +106,8 @@ class Settings:
             run_call_limit=number(values, "RUN_CALL_LIMIT", "6", int),
             delivery_call_limit=number(values, "DELIVERY_CALL_LIMIT", "4", int),
             daily_example_limit=number(values, "DAILY_EXAMPLE_LIMIT", "200", int),
+            live_example_clock=values.get("LIVE_EXAMPLE_CLOCK", "true").strip().lower()
+            in {"1", "true", "yes", "on"},
             app_env=values.get("APP_ENV", "local").strip(),
             port=number(values, "PORT", "8000", int),
             allowed_origins=tuple(

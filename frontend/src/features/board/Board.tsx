@@ -53,7 +53,10 @@ export default function Board({
   return (
     <div className="kanban">
       {STAGES.map((stage) => {
-        const items = deliveries.filter((d) => stageOf(d) === stage.id);
+        // Late deliveries first within each column; otherwise keep route order.
+        const items = deliveries
+          .filter((d) => stageOf(d) === stage.id)
+          .sort((a, b) => Number(Boolean(b.late)) - Number(Boolean(a.late)));
         return (
           <section
             key={stage.id}

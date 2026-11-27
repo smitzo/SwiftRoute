@@ -24,6 +24,7 @@ export default function Operations({ token }: { token: string }) {
   const [view, setView] = useState<'kanban' | 'list'>('kanban');
   const [query, setQuery] = useState('');
   const [todoOnly, setTodoOnly] = useState(false);
+  const [lateOnly, setLateOnly] = useState(false);
   const [city, setCity] = useState('');
   const [driverId, setDriverId] = useState('');
   const [phones, setPhones] = useState(() => window.innerWidth >= 1280);
@@ -82,6 +83,7 @@ export default function Operations({ token }: { token: string }) {
           .toLowerCase()
           .includes(q)) &&
       (!todoOnly || stageOf(d) === 'to_approve') &&
+      (!lateOnly || Boolean(d.late)) &&
       (!city || d.driver.city === city) &&
       (!driverId || d.driver.id === driverId),
   );
@@ -247,6 +249,13 @@ export default function Operations({ token }: { token: string }) {
               onClick={() => setTodoOnly(!todoOnly)}
             >
               To approve
+            </button>
+            <button
+              className="btn btn-small btn-toggle"
+              aria-pressed={lateOnly}
+              onClick={() => setLateOnly(!lateOnly)}
+            >
+              Late{all.some((d) => d.late) ? ` · ${all.filter((d) => d.late).length}` : ''}
             </button>
             <span className="cp-meta num">
               {shown.length} / {all.length}

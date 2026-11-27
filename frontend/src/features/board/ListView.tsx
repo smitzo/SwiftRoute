@@ -50,6 +50,7 @@ export default function ListView({
                   <td>{d.reference}</td>
                   <td>
                     <strong>{d.customer_name}</strong>
+                    {d.late && <span className="pill bad"> Running late</span>}
                   </td>
                   <td>
                     {d.neighborhood}, {d.driver.city}

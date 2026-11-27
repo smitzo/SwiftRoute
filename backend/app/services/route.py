@@ -1,8 +1,9 @@
 from fastapi import HTTPException
 from sqlalchemy import select
 
-from backend.app.db.models import CaseEvent, Delivery
+from backend.app.db.models import CaseEvent, Delivery, Run
 from backend.app.services.notes import note_text
+from backend.app.services.presenters import is_late
 
 
 def reorder(session, run_id, driver_id, action, delivery_id, actor):
@@ -52,5 +53,6 @@ def driver_stop_view(session, delivery):
         "accepted_end": delivery.accepted_end,
         "driver_note": note_text(session, delivery.id),
         "status": delivery.status,
+        "late": is_late(session.get(Run, delivery.run_id), delivery),
         "position": delivery.position,
     }

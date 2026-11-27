@@ -55,6 +55,7 @@ export type Delivery = {
   offered_windows: Window[];
   window_requests: WindowRequest[];
   pending?: boolean;
+  late?: boolean;
   stage?: Stage;
   note_lines?: NoteLine[];
 };
@@ -113,6 +114,7 @@ export type DriverStop = {
   driver_note: string;
   status: string;
   position: number;
+  late?: boolean;
 };
 export type DriverRoute = {
   service_date: string;

@@ -37,6 +37,7 @@ function Stop({
             : windowLabel(stop.accepted_start, stop.accepted_end)}
         </strong>
         {index === 0 && <span className="chip chip-accent">Next</span>}
+        {stop.late && <span className="chip chip-bad">Running late</span>}
       </div>
       <div className="d-stop-body">
         <strong className="d-name">{stop.customer_name}</strong>

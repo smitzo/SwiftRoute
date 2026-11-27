@@ -12,8 +12,9 @@ export const stageOf = (d: Delivery): Stage =>
   d.stage ?? (d.status === 'delivered' ? 'delivered' : d.pending ? 'to_approve' : 'ready');
 
 /** Short tags that say why a card sits where it does. */
-export function tagsOf(d: Delivery): { text: string; tone?: 'warn' | 'ok' }[] {
-  const tags: { text: string; tone?: 'warn' | 'ok' }[] = [];
+export function tagsOf(d: Delivery): { text: string; tone?: 'warn' | 'ok' | 'bad' }[] {
+  const tags: { text: string; tone?: 'warn' | 'ok' | 'bad' }[] = [];
+  if (d.late) tags.push({ text: 'Running late', tone: 'bad' });
   const stage = stageOf(d);
   if (d.window_requests.some((w) => w.state === 'pending'))
     tags.push({ text: 'Customer chose a time', tone: 'warn' });
