@@ -154,3 +154,34 @@
   font-size: var(--type-xs);
   color: var(--muted);
 }
+
+/* Where is my parcel: the route as dots, delivered, yours, still to come */
+.progress {
+  display: grid;
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  font-size: var(--type-small);
+}
+.progress-track {
+  display: flex;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.progress-track li {
+  flex: 1;
+  height: 6px;
+  background: var(--line);
+}
+.progress-track li.done {
+  background: var(--ok);
+}
+.progress-track li.you {
+  background: var(--ink);
+}
+.late-note {
+  color: var(--bad);
+}

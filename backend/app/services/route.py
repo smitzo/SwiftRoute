@@ -56,3 +56,22 @@ def driver_stop_view(session, delivery):
         "late": is_late(session.get(Run, delivery.run_id), delivery),
         "position": delivery.position,
     }
+
+
+def route_progress(session, delivery):
+    """Where this delivery sits on its driver's route today, as counts only.
+
+    Customers see their own position and how many stops are done or ahead of them,
+    never other customers' details.
+    """
+    route = session.scalars(
+        select(Delivery)
+        .where(Delivery.driver_id == delivery.driver_id)
+        .order_by(Delivery.position, Delivery.reference)
+    ).all()
+    open_stops = [d for d in route if d.status != "delivered"]
+    done = len(route) - len(open_stops)
+    if delivery.status == "delivered":
+        return {"total": len(route), "delivered": done, "stop": None, "ahead": 0}
+    index = next(i for i, d in enumerate(open_stops) if d.id == delivery.id)
+    return {"total": len(route), "delivered": done, "stop": done + index + 1, "ahead": index}

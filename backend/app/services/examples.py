@@ -113,6 +113,8 @@ def create_demo(
             links.append(
                 {"delivery_id": delivery.id, "reference": stop["reference"], "token": token}
             )
+    # The main demo delivery's link comes first, whatever its place on the route.
+    links.sort(key=lambda link: link["reference"] != main)
     session.add(CaseEvent(run_id=run.id, kind="example_created", payload={"synthetic": True}))
     session.commit()
     return {

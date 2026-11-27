@@ -3,6 +3,7 @@ from fastapi import APIRouter
 from backend.app.api.auth import CustomerDelivery, StaffRun
 from backend.app.api.dependencies import SessionDep
 from backend.app.services.presenters import delivery_view
+from backend.app.services.route import route_progress
 
 router = APIRouter(prefix="/api")
 
@@ -14,4 +15,4 @@ def operations_context(run: StaffRun):
 
 @router.get("/customer")
 def customer_context(delivery: CustomerDelivery, session: SessionDep):
-    return delivery_view(session, delivery)
+    return {**delivery_view(session, delivery), "progress": route_progress(session, delivery)}

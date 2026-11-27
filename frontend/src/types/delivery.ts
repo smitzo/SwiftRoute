@@ -56,9 +56,11 @@ export type Delivery = {
   window_requests: WindowRequest[];
   pending?: boolean;
   late?: boolean;
+  progress?: Progress;
   stage?: Stage;
   note_lines?: NoteLine[];
 };
+export type Progress = { total: number; delivered: number; stop: number | null; ahead: number };
 export type Stage = 'no_reply' | 'to_approve' | 'waiting_customer' | 'ready' | 'delivered';
 export type NoteLine = { id: string; text: string; fact_id: string | null };
 export type Message = {
