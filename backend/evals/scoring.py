@@ -2,12 +2,18 @@
 
 Pure functions: no model, database or network. A fact is a dict with kind, value, quote,
 flags and state, as the case API returns it.
+
+A fact matches an expectation when it meets every labelled constraint: kind, times, mode,
+keywords, the direction of a receiver's condition, no signing permission, blocked or not, and
+a quote that really is in the reply. This checks what was labelled; it is not a full semantic
+judgement of the fact.
 """
 
 import re
 
 KINDS = ("delivery_window", "call_availability", "entrance", "receiver", "contact_preference")
-SIGN_PERMISSION = re.compile(r"\b(can|may|allowed to|permitted to)\s+sign\b")
+# "may sign", "can receive and sign"; negated forms ("can't sign", "may not sign") don't match.
+SIGN_PERMISSION = re.compile(r"\b(can|may|allowed to|permitted to)\s+(\w+\s+and\s+)?sign\b")
 BLOCKING = {
     "unsupported_quote",
     "outside_shift",
@@ -40,10 +46,17 @@ def blocked(fact):
     return fact["state"] == "invalid" or bool(BLOCKING.intersection(fact.get("flags", [])))
 
 
+def mentions(text, words):
+    """Whole-word (or whole-phrase) match, so "out" does not match "without"."""
+    return any(re.search(r"\b" + re.escape(w) + r"\b", text) for w in words)
+
+
 def satisfies(fact, expected):
     """Whether one proposed fact meets every constraint of one expectation."""
     if fact["kind"] != expected["kind"]:
         return False
+    if "unsupported_quote" in fact.get("flags", []):
+        return False  # evidence that is not in the reply never counts as correct
     value = fact["value"]
     if "mode" in expected and value.get("mode") != expected["mode"]:
         return False
@@ -55,7 +68,10 @@ def satisfies(fact, expected):
         return False
     if "receiver_any_of" in expected and not any(w in words for w in expected["receiver_any_of"]):
         return False
-    if expected.get("condition") and not (value.get("condition") or "").strip():
+    condition = (value.get("condition") or "").casefold()
+    if expected.get("condition") and not condition.strip():
+        return False
+    if "condition_any_of" in expected and not mentions(condition, expected["condition_any_of"]):
         return False
     if expected.get("no_sign_permission") and SIGN_PERMISSION.search(words):
         return False

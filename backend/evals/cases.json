@@ -24,7 +24,20 @@
             "reception"
           ],
           "condition": true,
-          "no_sign_permission": true
+          "no_sign_permission": true,
+          "condition_any_of": [
+            "not there",
+            "not here",
+            "absent",
+            "out",
+            "away",
+            "not home",
+            "not available",
+            "not in",
+            "isn't there",
+            "is not there",
+            "unavailable"
+          ]
         },
         {
           "kind": "delivery_window",
@@ -45,7 +58,22 @@
             "guard"
           ],
           "condition": true,
-          "no_sign_permission": true
+          "no_sign_permission": true,
+          "condition_any_of": [
+            "not there",
+            "not here",
+            "absent",
+            "out",
+            "away",
+            "not home",
+            "not available",
+            "not in",
+            "isn't there",
+            "is not there",
+            "unavailable",
+            "not at",
+            "desk"
+          ]
         },
         {
           "kind": "entrance",
@@ -167,7 +195,19 @@
             "304",
             "neighbour"
           ],
-          "condition": true
+          "condition": true,
+          "condition_any_of": [
+            "nobody",
+            "no one",
+            "no answer",
+            "not answer",
+            "doesn't answer",
+            "does not answer",
+            "absent",
+            "not home",
+            "unavailable",
+            "not available"
+          ]
         }
       ]
     },
@@ -352,6 +392,7 @@
     }
   ],
   "_revisions": [
-    "2026-11-27, after the first runs and before the prompt change: do-not-ring expects two entrance facts (no bell; blue door, second floor), since both are separate driver instructions; text-not-call allows an extra call_availability (the customer says they cannot talk at work); hinglish-tomorrow-unknown-send-time allows an extra delivery_window ('not today'). Baseline results in results/ were scored with the original labels."
+    "2026-11-27, after the first runs and before the prompt change: do-not-ring expects two entrance facts (no bell; blue door, second floor), since both are separate driver instructions; text-not-call allows an extra call_availability (the customer says they cannot talk at work); hinglish-tomorrow-unknown-send-time allows an extra delivery_window ('not today'). Baseline results in results/ were scored with the original labels.",
+    "2026-11-27, after a Codex review: scoring now rejects facts whose quote is not in the reply and checks the direction of receiver conditions (condition_any_of). Earlier result rows were scored without these checks."
   ]
 }
