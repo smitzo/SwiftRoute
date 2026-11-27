@@ -1,0 +1,89 @@
+from typing import Literal
+
+from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel
+from sqlalchemy import select
+
+from .access import StaffRun
+from .dependencies import SessionDep
+from .models import CaseEvent, Delivery, Driver, Fact, Message, WindowRequest
+from .views import delivery_view
+
+router = APIRouter(prefix="/api/operations")
+
+
+class OrderInput(BaseModel):
+    action: Literal["up", "down", "time"]
+    delivery_id: str | None = None
+
+
+def has_pending(session, delivery_id):
+    facts = session.scalars(select(Fact).where(Fact.delivery_id == delivery_id)).all()
+    messages = session.scalars(select(Message).where(Message.delivery_id == delivery_id)).all()
+    windows = session.scalar(
+        select(WindowRequest.id).where(
+            WindowRequest.delivery_id == delivery_id, WindowRequest.state == "pending"
+        )
+    )
+    return bool(
+        windows
+        or any(f.state in {"proposed", "invalid"} for f in facts)
+        or any(not any(f.message_id == m.id for f in facts) for m in messages)
+    )
+
+
+@router.get("/stops")
+def stops(run: StaffRun, session: SessionDep):
+    driver = session.scalar(select(Driver).where(Driver.run_id == run.id))
+    deliveries = session.scalars(
+        select(Delivery)
+        .where(Delivery.run_id == run.id)
+        .order_by(Delivery.position, Delivery.reference)
+    ).all()
+    rows = [
+        {**delivery_view(session, d), "pending": has_pending(session, d.id)} for d in deliveries
+    ]
+    return {
+        "service_date": run.service_date,
+        "timezone": run.timezone,
+        "driver": {
+            "name": driver.name,
+            "city": driver.city,
+            "shift_start": driver.shift_start,
+            "shift_end": driver.shift_end,
+        },
+        "stops": [d for d in rows if d["status"] != "delivered"],
+        "completed": [d for d in rows if d["status"] == "delivered"],
+    }
+
+
+@router.post("/order")
+def reorder(payload: OrderInput, run: StaffRun, session: SessionDep):
+    deliveries = session.scalars(
+        select(Delivery)
+        .where(Delivery.run_id == run.id, Delivery.status != "delivered")
+        .order_by(Delivery.position, Delivery.reference)
+    ).all()
+    if payload.action == "time":
+        deliveries.sort(
+            key=lambda d: (d.accepted_start is None, d.accepted_start or 0, d.reference)
+        )
+    else:
+        index = next((i for i, d in enumerate(deliveries) if d.id == payload.delivery_id), None)
+        if index is None:
+            raise HTTPException(404, "Unfinished delivery not found in this example.")
+        target = index + (-1 if payload.action == "up" else 1)
+        if not 0 <= target < len(deliveries):
+            raise HTTPException(409, "This stop is already at that end of the list.")
+        deliveries[index], deliveries[target] = deliveries[target], deliveries[index]
+    for position, delivery in enumerate(deliveries):
+        delivery.position = position
+    session.add(
+        CaseEvent(
+            run_id=run.id,
+            kind="order_changed",
+            payload={"action": payload.action, "order": [d.id for d in deliveries]},
+        )
+    )
+    session.commit()
+    return stops(run, session)
