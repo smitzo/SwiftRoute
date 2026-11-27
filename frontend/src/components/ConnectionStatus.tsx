@@ -9,7 +9,9 @@ export default function ConnectionStatus({
   savedAt,
   onRefresh,
   quiet = false,
+  offlineText,
 }: {
+  offlineText?: string;
   quiet?: boolean;
   ready: boolean;
   online: boolean;
@@ -27,12 +29,12 @@ export default function ConnectionStatus({
     <div className="notice notice-warning connection-status" role="status">
       <WifiOff size={16} />
       <div>
-        <strong>{online ? 'Refresh before making changes' : 'Offline · read only'}</strong>
+        <strong>{online ? 'Refresh before making changes' : 'Offline'}</strong>
         <p>
           {savedAt
             ? `Showing what was loaded at ${time(savedAt)}. It may be out of date.`
             : 'A connection is needed to load this record.'}{' '}
-          Anything you type stays on this device until you send it.
+          {offlineText ?? 'Anything you type stays on this device until you send it.'}
         </p>
         <button className="text-button" onClick={onRefresh} disabled={!online}>
           Refresh now

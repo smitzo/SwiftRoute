@@ -4,8 +4,11 @@ import { BrandMark } from '../components/Brand';
 import ConnectionStatus from '../components/ConnectionStatus';
 import RoleBar from '../components/RoleBar';
 import { useCachedRecord } from '../hooks/useCachedRecord';
-import { api, errorText, windowLabel } from '../lib/api';
+import { api, ApiError, errorText, windowLabel } from '../lib/api';
+import { readLocal, writeLocal } from '../lib/storage';
 import type { DriverRoute, DriverStop } from '../types/delivery';
+
+type Queued = { id: string; note: string; at: string };
 
 function Stop({
   stop,
@@ -53,61 +56,56 @@ function Stop({
           </ul>
         )}
       </div>
-      {canWrite &&
-        (confirming ? (
-          <div className="d-confirm">
-            <label>
-              Note <small>optional, e.g. who received it</small>
-              <input
-                maxLength={500}
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-                placeholder="Handed to reception"
-              />
-            </label>
-            <div className="d-actions">
-              <button className="btn btn-primary" disabled={busy} onClick={() => onDelivered(note)}>
-                <Check size={16} />
-                Confirm delivered
-              </button>
-              <button
-                className="btn btn-ghost"
-                disabled={busy}
-                onClick={() => setConfirming(false)}
-              >
-                Cancel
-              </button>
-            </div>
-          </div>
-        ) : (
+      {confirming ? (
+        <div className="d-confirm">
+          <label>
+            Note <small>optional, e.g. who received it</small>
+            <input
+              maxLength={500}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="Handed to reception"
+            />
+          </label>
           <div className="d-actions">
-            <button
-              className={`btn d-deliver ${index === 0 ? 'btn-primary' : ''}`}
-              disabled={busy}
-              onClick={() => setConfirming(true)}
-            >
-              Delivered
+            <button className="btn btn-primary" disabled={busy} onClick={() => onDelivered(note)}>
+              <Check size={16} />
+              Confirm delivered
             </button>
-            <span className="d-move">
-              <button
-                className="icon-button"
-                disabled={busy || index === 0}
-                onClick={() => onMove('up')}
-                aria-label={`Move ${stop.customer_name} earlier`}
-              >
-                <ArrowUp size={16} />
-              </button>
-              <button
-                className="icon-button"
-                disabled={busy || last}
-                onClick={() => onMove('down')}
-                aria-label={`Move ${stop.customer_name} later`}
-              >
-                <ArrowDown size={16} />
-              </button>
-            </span>
+            <button className="btn btn-ghost" disabled={busy} onClick={() => setConfirming(false)}>
+              Cancel
+            </button>
           </div>
-        ))}
+        </div>
+      ) : (
+        <div className="d-actions">
+          <button
+            className={`btn d-deliver ${index === 0 ? 'btn-primary' : ''}`}
+            disabled={busy}
+            onClick={() => setConfirming(true)}
+          >
+            Delivered
+          </button>
+          <span className="d-move">
+            <button
+              className="icon-button"
+              disabled={busy || !canWrite || index === 0}
+              onClick={() => onMove('up')}
+              aria-label={`Move ${stop.customer_name} earlier`}
+            >
+              <ArrowUp size={16} />
+            </button>
+            <button
+              className="icon-button"
+              disabled={busy || !canWrite || last}
+              onClick={() => onMove('down')}
+              aria-label={`Move ${stop.customer_name} later`}
+            >
+              <ArrowDown size={16} />
+            </button>
+          </span>
+        </div>
+      )}
     </li>
   );
 }
@@ -117,6 +115,16 @@ export default function Driver({ token }: { token: string }) {
     useCachedRecord<DriverRoute>(`swiftroute:driver:${token}`);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  // Deliveries recorded while offline wait on this phone and are sent on reconnect.
+  const queueKey = `swiftroute:driver-queue:${token}`;
+  const [queue, setQueue] = useState<Queued[]>(() => readLocal<Queued[]>(queueKey, []));
+  const saveQueue = useCallback(
+    (next: Queued[]) => {
+      setQueue(next);
+      writeLocal(queueKey, next);
+    },
+    [queueKey],
+  );
   const refresh = useCallback(async () => {
     try {
       saveFresh(await api<DriverRoute>('/api/driver', token));
@@ -133,6 +141,55 @@ export default function Driver({ token }: { token: string }) {
     }, 15000);
     return () => clearInterval(timer);
   }, [refresh, online]);
+  const flush = useCallback(async () => {
+    let pending = readLocal<Queued[]>(queueKey, []);
+    for (const item of [...pending]) {
+      try {
+        saveFresh(
+          await api<DriverRoute>(`/api/driver/deliveries/${item.id}/delivered`, token, {
+            note: item.note,
+            delivered_at: item.at,
+          }),
+        );
+        pending = pending.filter((q) => q.id !== item.id);
+        saveQueue(pending);
+      } catch (e) {
+        if (e instanceof ApiError && e.status === 0) return; // still offline; try again later
+        pending = pending.filter((q) => q.id !== item.id);
+        saveQueue(pending);
+        setError(errorText(e));
+      }
+    }
+  }, [queueKey, saveFresh, saveQueue, token]);
+  useEffect(() => {
+    if (online && queue.length) void flush();
+  }, [online, queue.length, flush]);
+  async function delivered(stop: DriverStop, note: string) {
+    const item = { id: stop.id, note, at: new Date().toISOString() };
+    if (!navigator.onLine) {
+      saveQueue([...queue.filter((q) => q.id !== stop.id), item]);
+      return;
+    }
+    setBusy(true);
+    setError('');
+    try {
+      saveFresh(
+        await api<DriverRoute>(`/api/driver/deliveries/${stop.id}/delivered`, token, {
+          note,
+          delivered_at: item.at,
+        }),
+      );
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 0) saveQueue([...queue, item]);
+      else setError(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  const queued = new Set(queue.map((q) => q.id));
+  const open = data ? data.stops.filter((s) => !queued.has(s.id)) : [];
+  const waiting = data ? data.stops.filter((s) => queued.has(s.id)) : [];
+  const done = data ? data.completed : [];
   async function act(path: string, body: object) {
     setBusy(true);
     setError('');
@@ -171,6 +228,7 @@ export default function Driver({ token }: { token: string }) {
           online={online}
           savedAt={savedAt}
           onRefresh={() => void refresh()}
+          offlineText="You can still mark deliveries; they are sent when you reconnect. Moving stops needs a connection."
         />
         {error && (
           <div className="notice notice-error" role="alert">
@@ -182,11 +240,11 @@ export default function Driver({ token }: { token: string }) {
           <>
             <div className="d-summary">
               <span>
-                {data.stops.length
-                  ? `${data.stops.length} stop${data.stops.length === 1 ? '' : 's'} left`
+                {open.length
+                  ? `${open.length} stop${open.length === 1 ? '' : 's'} left`
                   : 'All stops done'}
               </span>
-              {readyToWrite && data.stops.length > 1 && (
+              {readyToWrite && open.length > 1 && (
                 <button
                   className="text-button"
                   disabled={busy}
@@ -197,28 +255,39 @@ export default function Driver({ token }: { token: string }) {
               )}
             </div>
             <ol className="d-stops">
-              {data.stops.map((stop, i) => (
+              {open.map((stop, i) => (
                 <Stop
                   key={stop.id}
                   stop={stop}
                   index={i}
-                  last={i === data.stops.length - 1}
+                  last={i === open.length - 1}
                   busy={busy}
                   canWrite={readyToWrite}
                   onMove={(action) =>
                     void act('/api/driver/order', { action, delivery_id: stop.id })
                   }
-                  onDelivered={(note) =>
-                    void act(`/api/driver/deliveries/${stop.id}/delivered`, { note })
-                  }
+                  onDelivered={(note) => void delivered(stop, note)}
                 />
               ))}
             </ol>
-            {data.completed.length > 0 && (
-              <details className="d-done">
-                <summary>Done · {data.completed.length}</summary>
+            {waiting.length > 0 && (
+              <div className="d-waiting" role="status">
+                <strong>Waiting to send · {waiting.length}</strong>
                 <ul>
-                  {data.completed.map((s) => (
+                  {waiting.map((s) => (
+                    <li key={s.id}>
+                      {s.customer_name}, {s.neighborhood}: delivered, will be sent when you’re back
+                      online
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {done.length > 0 && (
+              <details className="d-done">
+                <summary>Done · {done.length}</summary>
+                <ul>
+                  {done.map((s) => (
                     <li key={s.id}>
                       <Check size={14} />
                       {s.customer_name}, {s.neighborhood}

@@ -155,3 +155,16 @@
 .d-done svg {
   color: var(--ok);
 }
+.d-waiting {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-size: var(--type-small);
+}
+.d-waiting ul {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--ink);
+}
