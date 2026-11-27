@@ -14,6 +14,17 @@ Three pages in one light theme:
 
 Colour is kept for state: green for confirmed, amber for to approve, red for a blocked suggestion. Fonts are bundled locally.
 
+## Evaluating the model
+
+`backend/evals/cases.json` holds 24 hand-labelled fictional replies: mixed instructions, receivers who may not sign, prompt injection, Hinglish with an unknown send time, AM/PM ambiguity, vague or out-of-shift times and replies with nothing to extract. The runner sends each one through the real pipeline (prompt, model, time conversion, quote and shift checks) in a temporary database and reports facts found per kind, extra facts, unsupported quotes, fully correct cases, failed calls, latency and tokens:
+
+```sh
+.venv/bin/python -m backend.evals.run --input-price 0.15 --output-price 0.60   # USD per million tokens
+.venv/bin/python -m backend.evals.run --check                                   # plumbing only, no model
+```
+
+It uses the same `OPENAI_*` and `INFERENCE_API` settings as the app, so a hosted model and a local OpenAI-compatible model can be compared on identical cases. Results are written to `backend/evals/results/`. No results are published here until a real run has produced them.
+
 ## Source layout
 
 ```text
