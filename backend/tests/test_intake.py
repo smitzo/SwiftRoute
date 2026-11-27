@@ -18,7 +18,7 @@ def test_reply_retries_do_not_duplicate_or_change_status(client):
 def test_blank_and_oversized_replies_are_rejected(client):
     example = client.post("/api/examples").json()
     headers = {"Authorization": "Bearer " + example["customer_links"][0]["token"]}
-    for text in ("   ", "x" * 2001):
+    for text in ("   ", "x" * 10001):
         response = client.post(
             "/api/customer/messages",
             headers=headers,

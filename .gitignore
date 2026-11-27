@@ -26,3 +26,6 @@ playwright-report/
 !.env.example
 !.env.sample
 !.env.template
+
+# Personal planning documents kept beside the code, never committed
+*.docx

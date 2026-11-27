@@ -35,9 +35,9 @@ def aware(value):
 
 
 def is_stalled(message, settings) -> bool:
-    claimed = aware(message.ai_claimed_at)
+    claimed = aware(message.ai_claimed_at or message.received_at)
     return (
-        message.ai_state == "processing"
+        message.ai_state in {"pending", "processing"}
         and claimed is not None
         and utcnow() - claimed > timedelta(seconds=settings.inference_timeout) + STALL_GRACE
     )
@@ -50,11 +50,21 @@ def is_retryable(message, settings) -> bool:
     )
 
 
-def mark_manual(app, message_id, reason, call_state):
+def mark_manual(app, message_id, reason, call_state, claimed_at):
     with app.state.sessions() as session:
+        owned = session.execute(
+            update(Message)
+            .where(
+                Message.id == message_id,
+                Message.ai_state == "processing",
+                Message.ai_claimed_at == claimed_at,
+            )
+            .values(ai_state="manual", ai_detail=MANUAL_REASONS[reason])
+        )
+        if owned.rowcount != 1:
+            return  # A newer attempt owns the message; the old result is obsolete.
         message = session.get(Message, message_id)
         delivery = session.get(Delivery, message.delivery_id)
-        message.ai_state, message.ai_detail = "manual", MANUAL_REASONS[reason]
         call = session.scalar(select(InferenceCall).where(InferenceCall.message_id == message_id))
         if call is not None:
             call.state = call_state
@@ -76,6 +86,13 @@ def interpret_message(app, message_id):
         if message is None or message.ai_state != "pending":
             return
         delivery = session.get(Delivery, message.delivery_id)
+        if delivery.status == "delivered":
+            message.ai_state, message.ai_detail = (
+                "manual",
+                "Delivery completed before interpretation.",
+            )
+            session.commit()
+            return
         if not settings.ai_configured:
             message.ai_state, message.ai_detail = "manual", MANUAL_REASONS["not_configured"]
             session.commit()
@@ -84,10 +101,11 @@ def interpret_message(app, message_id):
             message.ai_state, message.ai_detail = "manual", MANUAL_REASONS["too_long"]
             session.commit()
             return
+        claimed_at = utcnow()
         claimed = session.execute(
             update(Message)
             .where(Message.id == message.id, Message.ai_state == "pending")
-            .values(ai_state="processing", ai_claimed_at=utcnow())
+            .values(ai_state="processing", ai_claimed_at=claimed_at)
         )
         if claimed.rowcount != 1:
             session.rollback()
@@ -132,11 +150,11 @@ def interpret_message(app, message_id):
     except InferenceUnavailable as exc:
         # Provider errors may contain sensitive request details. Keep only the category.
         log.warning("interpretation unavailable message=%s category=%s", message_id, exc.category)
-        mark_manual(app, message_id, "unavailable", exc.category)
+        mark_manual(app, message_id, "unavailable", exc.category, claimed_at)
         return
     except Exception:
         log.exception("interpretation failed unexpectedly message=%s", message_id)
-        mark_manual(app, message_id, "unavailable", "unexpected")
+        mark_manual(app, message_id, "unavailable", "unexpected", claimed_at)
         return
     log.info(
         "interpretation completed message=%s model=%s latency_ms=%s input=%s output=%s",
@@ -149,11 +167,30 @@ def interpret_message(app, message_id):
 
     try:
         with app.state.sessions() as session:
+            owned = session.execute(
+                update(Message)
+                .where(
+                    Message.id == message_id,
+                    Message.ai_state == "processing",
+                    Message.ai_claimed_at == claimed_at,
+                )
+                .values(ai_state="processed", ai_detail=None)
+            )
+            if owned.rowcount != 1:
+                return
             message = session.get(Message, message_id)
             delivery = session.get(Delivery, message.delivery_id)
             call = session.scalar(
                 select(InferenceCall).where(InferenceCall.message_id == message_id)
             )
+            if delivery.status == "delivered":
+                message.ai_state, message.ai_detail = (
+                    "manual",
+                    "Delivery completed during interpretation.",
+                )
+                call.state = "obsolete"
+                session.commit()
+                return
             session.add_all(prepare_facts(session, delivery, message, result.extraction))
             message.ai_state, message.ai_detail = "processed", None
             call.state = "completed"
@@ -170,4 +207,4 @@ def interpret_message(app, message_id):
             session.commit()
     except Exception:
         log.exception("saving proposals failed message=%s", message_id)
-        mark_manual(app, message_id, "processing_failed", "processing_failed")
+        mark_manual(app, message_id, "processing_failed", "processing_failed", claimed_at)

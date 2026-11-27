@@ -75,7 +75,7 @@ export default function Landing() {
                 Reply to <span className="num">SR-142</span>
               </span>
               <p>
-                <mark>cant pick calls till 3</mark>, in meetings. <mark>after 6 is better</mark>.{' '}
+                <mark>cant pick calls till 3</mark>, in meetings. <mark>after 6 is better for the delivery</mark>.{' '}
                 <mark>tower B east gate</mark>, <mark>reception can take it if im not there</mark>
               </p>
             </div>

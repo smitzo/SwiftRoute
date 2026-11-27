@@ -110,6 +110,21 @@ def field_flags(kind, value, quote, message, driver, run, uncertain=False):
         if RELATIVE_DAY.search(quote) and message.original_sent_at is None:
             flags.append("missing_original_time")
     if kind == "call_availability":
+        mode = value.get("mode")
+        needs_start = mode in {
+            "available_after",
+            "unavailable_after",
+            "available_between",
+            "unavailable_between",
+        }
+        needs_end = mode in {
+            "available_before",
+            "unavailable_before",
+            "available_between",
+            "unavailable_between",
+        }
+        if (needs_start and (start is None or start >= 1440)) or (needs_end and end is None):
+            flags.append("invalid_time")
         if CALL_RESTRICTION.search(lower) and value.get("mode") != "unavailable_before":
             flags.append("negation_mismatch")
         if value.get("mode") == "unavailable_before" and end is None:
@@ -119,6 +134,15 @@ def field_flags(kind, value, quote, message, driver, run, uncertain=False):
             flags.append("missing_receiver_condition")
         wording = " ".join(str(value.get(k) or "") for k in ("label", "receiver", "condition"))
         if "sign" in wording.casefold() and "sign" not in lower:
+            flags.append("unsupported_signature")
+        # Mentioning signing is not permission when the customer explicitly prohibits it.
+        no_sign = (
+            r"\b(can't|cannot|cant|can not|must not|may not|not allowed to|not permitted to)"
+            r"\s+sign\b"
+        )
+        if re.search(no_sign, lower) and not re.search(
+            no_sign, wording.casefold().translate(APOSTROPHES)
+        ):
             flags.append("unsupported_signature")
     if kind == "contact_preference":
         if not re.search(r"\b(text|message|sms|whatsapp|call)\b", lower):
