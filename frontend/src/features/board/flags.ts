@@ -13,6 +13,7 @@ const problems: Record<string, string> = {
   unsupported_signature: 'The reply doesn’t mention signing.',
   unsupported_contact_preference: 'The reply doesn’t say this.',
   ambiguous_time: 'Could mean AM or PM. Edit it to the right time.',
+  unresolved_date: 'Mentions another day (“tomorrow”, “kal”) and the date is not settled.',
   conflicts_with_confirmed: 'Different from what was confirmed earlier.',
   needs_clarification: 'Not fully clear. Check the wording.',
 };
@@ -29,6 +30,7 @@ export const blockingFlags = new Set([
   'unsupported_signature',
   'unsupported_contact_preference',
   'ambiguous_time',
+  'unresolved_date',
 ]);
 
 /** The single most important problem, in a sentence. */
