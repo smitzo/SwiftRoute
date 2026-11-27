@@ -1,17 +1,7 @@
 /* Case history: an append-only record of what happened, newest last. */
-.history summary {
-  padding: 11px 16px;
-  cursor: pointer;
-  font-size: var(--type-small);
-  font-weight: 500;
-}
-.history[open] summary {
-  border-bottom: 1px solid var(--line);
-}
 .history-body {
   display: grid;
   gap: 10px;
-  padding: 12px 16px 14px;
 }
 .history-body > .btn {
   justify-self: start;

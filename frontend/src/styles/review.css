@@ -1,168 +1,86 @@
-/* Proposal review: numbered rows that match the marks in the reply. */
-.facts {
+/* "To check": one line of meaning, the customer's words, one problem, three actions. */
+.checks {
   display: grid;
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.fact {
-  display: grid;
-  grid-template-columns: 22px 104px minmax(0, 1fr) auto;
-  gap: 6px 14px;
-  align-items: start;
-  padding: 12px 8px;
+.check {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px 16px;
+  padding: 10px 8px;
   margin: 0 -8px;
   border-top: 1px solid var(--line);
   transition: background-color 0.15s;
 }
-.fact:first-child {
+.check:first-child {
   border-top: 0;
 }
-.fact.lit {
+.check.lit {
   background: var(--sunken);
 }
-.fact-n {
-  font-size: var(--type-xs);
-  color: var(--muted);
-  line-height: 1.7;
-}
-.fact-kind {
-  font-size: var(--type-small);
-  font-weight: 500;
-}
-.fact-value {
+.check-text {
   display: grid;
-  gap: 4px;
+  gap: 2px;
+  flex: 1 1 280px;
   min-width: 0;
 }
-.fact-label {
+.check-kind {
+  font-size: var(--type-xs);
+  color: var(--muted);
+}
+.check-text strong {
   font-size: var(--type-body);
   font-weight: 600;
 }
-.fact-detail {
-  font-size: var(--type-xs);
-  color: var(--muted);
-}
-.fact q {
-  font-size: 0.8125rem;
+.check-text q,
+.time-decision q {
+  font-size: var(--type-small);
   color: var(--muted);
   quotes: '“' '”';
-  overflow-wrap: anywhere;
 }
-.fact.invalid q {
-  text-decoration: line-through;
+.problem {
+  font-size: var(--type-small);
+  color: var(--warn);
 }
-.fact-flags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-  margin-top: 2px;
+.problem.bad {
+  color: var(--bad);
 }
-.fact-confirmed {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: var(--type-xs);
-  font-weight: 500;
+.ok {
   color: var(--ok);
-  white-space: nowrap;
 }
-
-/* FactReview's pieces join the row's grid: buttons in the last column,
-   editor and errors across the value columns. */
-.fact .review-actions {
-  display: contents;
+.check .review-actions {
+  display: grid;
+  gap: 8px;
+  justify-items: end;
 }
 .fact-actions {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
   gap: 6px;
-}
-.fact .fact-wide {
-  grid-column: 2 / -1;
 }
 .fact-editor {
   display: grid;
   gap: 10px;
+  width: min(100%, 420px);
   padding: 12px;
   border: 1px solid var(--line);
   background: var(--surface);
 }
-
-.question {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  border: 1px dashed var(--line-strong);
-  font-size: var(--type-small);
-}
-.question .review-actions {
-  display: grid;
-  gap: 6px;
+.check:has(.fact-editor) .review-actions {
+  flex: 1 1 100%;
+  justify-items: start;
 }
 
-.manual-form,
-.earlier {
-  border-top: 1px solid var(--line);
-  padding-top: 10px;
-}
-.manual-form summary,
-.earlier summary {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  cursor: pointer;
-  font-size: var(--type-small);
-  font-weight: 500;
-  color: var(--accent);
-}
 .manual-body {
   display: grid;
   gap: 10px;
-  margin-top: 12px;
-}
-.source-preview {
-  margin: 0;
-  padding: 10px 12px;
-  background: var(--sunken);
-  border: 1px solid var(--line);
-  font-size: var(--type-small);
-  white-space: pre-wrap;
-}
-.earlier ul {
-  display: grid;
-  gap: 6px;
-  margin: 10px 0 0;
-  padding: 0;
-  list-style: none;
-  font-size: var(--type-small);
-  color: var(--muted);
-}
-.earlier li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
 }
 
-@media (max-width: 640px) {
-  .fact {
-    grid-template-columns: 22px minmax(0, 1fr);
-  }
-  .fact-kind,
-  .fact-value,
-  .fact-actions,
-  .fact-confirmed,
-  .fact .fact-wide {
-    grid-column: 2;
-  }
-  .fact-actions {
-    justify-content: flex-start;
-  }
-  .question {
-    grid-template-columns: minmax(0, 1fr);
+@media (max-width: 560px) {
+  .check .review-actions {
+    justify-items: start;
   }
 }

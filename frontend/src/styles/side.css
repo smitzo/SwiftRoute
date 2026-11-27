@@ -1,17 +1,22 @@
-/* Side column: what the driver sees, and the delivery time decision. */
+/* Time decision and the driver preview inside the case. */
+.time-decision p {
+  font-size: var(--type-body);
+}
+.time-decision .muted {
+  font-size: var(--type-small);
+}
 .driver-sees {
   display: grid;
   gap: 8px;
-  padding: 14px;
+  padding: 12px 14px;
   border: 1px solid var(--ink);
 }
 .driver-sees ul {
   display: grid;
-  gap: 6px;
+  gap: 5px;
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: var(--type-body);
   font-weight: 500;
 }
 .driver-sees li {
@@ -21,119 +26,17 @@
 }
 .driver-sees li::before {
   content: '';
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
   margin-top: 8px;
   background: var(--ink);
+}
+.driver-sees .muted {
+  font-size: var(--type-small);
 }
 .withheld {
   padding-top: 8px;
   border-top: 1px solid var(--line);
-  font-size: var(--type-xs);
-  color: var(--muted);
-}
-
-.shift-bar {
-  display: grid;
-  gap: 4px;
-  margin: 0;
-}
-.shift-track {
-  position: relative;
-  height: 28px;
-  border: 1px solid var(--line);
-  background: var(--sunken);
-}
-.shift-track span {
-  position: absolute;
-}
-.shift-on {
-  top: 0;
-  bottom: 0;
-  background: var(--accent-soft);
-  border-left: 1px solid var(--accent);
-  border-right: 1px solid var(--accent);
-}
-.shift-accepted {
-  bottom: 3px;
-  height: 4px;
-  background: var(--ink);
-}
-.shift-asked {
-  top: 4px;
-  height: 9px;
-  background: repeating-linear-gradient(135deg, var(--bad) 0 3px, transparent 3px 6px);
-}
-.shift-chosen {
-  top: 4px;
-  height: 9px;
-  background: var(--accent);
-}
-.shift-scale {
-  position: relative;
-  height: 12px;
-  font-size: 0.625rem;
-  color: var(--muted);
-}
-.shift-scale span {
-  position: absolute;
-  transform: translateX(-50%);
-}
-.shift-scale span:first-child {
-  transform: none;
-}
-.shift-scale span:last-child {
-  transform: translateX(-100%);
-}
-.shift-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  margin-top: 4px;
-  font-size: var(--type-xs);
-  color: var(--muted);
-}
-.shift-legend span {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-.key {
-  display: inline-block;
-  width: 12px;
-  height: 8px;
-}
-.key-on {
-  background: var(--accent-soft);
-  border: 1px solid var(--accent);
-}
-.key-accepted {
-  height: 4px;
-  background: var(--ink);
-}
-.key-asked {
-  background: repeating-linear-gradient(135deg, var(--bad) 0 3px, transparent 3px 6px);
-}
-.key-chosen {
-  background: var(--accent);
-}
-
-.window-decision {
-  display: grid;
-  gap: 10px;
-}
-.window-line {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 4px 10px;
-  padding: 8px 10px;
-  border: 1px solid var(--accent);
-  background: var(--accent-soft);
-  font-size: var(--type-small);
-}
-.window-line > span:last-child {
   font-size: var(--type-xs);
   color: var(--muted);
 }
