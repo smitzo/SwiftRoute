@@ -1,12 +1,20 @@
-from fastapi import APIRouter
+from typing import Literal
+
+from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel
 from sqlalchemy import select
 
 from .access import StaffRun
 from .dependencies import SessionDep
-from .models import Delivery, Driver, Fact, Message, WindowRequest
+from .models import CaseEvent, Delivery, Driver, Fact, Message, WindowRequest
 from .views import delivery_view
 
 router = APIRouter(prefix="/api/operations")
+
+
+class OrderInput(BaseModel):
+    action: Literal["up", "down", "time"]
+    delivery_id: str | None = None
 
 
 def has_pending(session, delivery_id):
@@ -47,3 +55,35 @@ def stops(run: StaffRun, session: SessionDep):
         "stops": [d for d in rows if d["status"] != "delivered"],
         "completed": [d for d in rows if d["status"] == "delivered"],
     }
+
+
+@router.post("/order")
+def reorder(payload: OrderInput, run: StaffRun, session: SessionDep):
+    deliveries = session.scalars(
+        select(Delivery)
+        .where(Delivery.run_id == run.id, Delivery.status != "delivered")
+        .order_by(Delivery.position, Delivery.reference)
+    ).all()
+    if payload.action == "time":
+        deliveries.sort(
+            key=lambda d: (d.accepted_start is None, d.accepted_start or 0, d.reference)
+        )
+    else:
+        index = next((i for i, d in enumerate(deliveries) if d.id == payload.delivery_id), None)
+        if index is None:
+            raise HTTPException(404, "Unfinished delivery not found in this example.")
+        target = index + (-1 if payload.action == "up" else 1)
+        if not 0 <= target < len(deliveries):
+            raise HTTPException(409, "This stop is already at that end of the list.")
+        deliveries[index], deliveries[target] = deliveries[target], deliveries[index]
+    for position, delivery in enumerate(deliveries):
+        delivery.position = position
+    session.add(
+        CaseEvent(
+            run_id=run.id,
+            kind="order_changed",
+            payload={"action": payload.action, "order": [d.id for d in deliveries]},
+        )
+    )
+    session.commit()
+    return stops(run, session)
