@@ -7,6 +7,7 @@ from sqlalchemy import select
 from .demo import token_hash
 from .dependencies import SessionDep
 from .models import Delivery, Run
+from .views import delivery_view
 
 router = APIRouter(prefix="/api")
 bearer = HTTPBearer(auto_error=False)
@@ -56,5 +57,5 @@ def operations_context(run: StaffRun):
 
 
 @router.get("/customer")
-def customer_context(delivery: CustomerDelivery):
-    return {"id": delivery.id, "reference": delivery.reference}
+def customer_context(delivery: CustomerDelivery, session: SessionDep):
+    return delivery_view(session, delivery)
