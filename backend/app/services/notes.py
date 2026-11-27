@@ -1,7 +1,13 @@
+from datetime import timezone
+
 from sqlalchemy import func, select
 
 from backend.app.db.models import Fact, Message, NoteLine, WindowRequest
 from backend.app.services.driver_notes import driver_note
+
+
+def aware(value):
+    return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value
 
 
 def note_lines(session, delivery_id):
@@ -64,9 +70,17 @@ def stage(session, delivery) -> str:
             WindowRequest.delivery_id == delivery.id, WindowRequest.state == "pending"
         )
     )
+    # A line staff write themselves after a reply counts as handling that reply.
+    written = [
+        aware(line.created_at) for line in note_lines(session, delivery.id) if line.fact_id is None
+    ]
     unresolved = any(
         m.ai_state in {"pending", "processing"}
-        or (m.handled_at is None and not any(f.message_id == m.id for f in facts))
+        or (
+            m.handled_at is None
+            and not any(f.message_id == m.id for f in facts)
+            and not any(at >= aware(m.received_at) for at in written)
+        )
         for m in messages
     )
     if request or open_facts or unresolved:
