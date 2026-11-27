@@ -6,13 +6,13 @@ A small delivery desk for a fictional logistics operation. Customers reply natur
 
 ## Interface
 
-Three pages, one job each, in a single light theme:
+Three pages in one light theme:
 
-- **Dispatch desk** (`/operations`, staff link): stops that need staff come first. A case reads top to bottom: the customer's reply with the quoted words highlighted, the facts still to check (confirm, edit or reject), one delivery-time decision when a time needs agreeing, and what the driver will see. Pasting a WhatsApp/SMS reply, adding a fact, copying the customer link and the history sit under one "More" row.
-- **Driver page** (`/driver`, driver link): today's stops in the driver's order with confirmed instructions only, a Delivered button with an optional note, and move up/down. The last loaded route stays readable offline.
-- **Customer page** (`/customer`, one link per delivery): the delivery slip, offered times as buttons, and one box to reply in their own words.
+- **Office** (`/operations`, staff link): a business-app layout. Deliveries appear on a **board** by stage (No reply, To approve, Waiting for customer, Ready, Delivered) or as a **list**, with search and a "To approve" filter. Opening a delivery shows a record: a stage bar, the time decision as header buttons, suggestions from the reply as chips to add (✓) or leave out (✕), and the **driver's note** as lines staff can add or remove. Beside it, the customer's replies (with the quoted words highlighted) and the activity log. **Phones** shows the real customer and driver pages beside the office.
+- **Driver page** (`/driver`, driver link): today's stops in the driver's order with the note lines only, Delivered and move up/down. The last loaded route stays readable offline.
+- **Customer page** (`/customer`, one link per delivery): the delivery, offered times as buttons, and one box to reply in their own words.
 
-Colour is kept for state: green for confirmed, amber for needs a look, red for blocks confirmation. Fonts are bundled locally.
+Colour is kept for state: green for confirmed, amber for to approve, red for a blocked suggestion. Fonts are bundled locally.
 
 ## Source layout
 
@@ -30,7 +30,7 @@ backend/
 frontend/
   src/
     pages/        # Entry, dispatch desk, driver and customer pages
-    features/     # Case review, stop list and delivery-time decisions
+    features/     # Office board, list, record and messages; customer time choice
     components/   # Shared branding and status/empty states
     hooks/        # Browser state and cached records
     lib/          # HTTP, storage and formatting helpers
@@ -47,7 +47,7 @@ Requires Docker Compose. From the repository root:
 docker compose up --build --detach
 ```
 
-Open **http://localhost:8017** and choose **Open the delivery desk**. This creates eight fictional stops. From the desk, open **Customer page** for a stop and **Driver page** in other windows. Reply as the customer, confirm the facts on the desk, and watch them appear on the driver's page. **Test demo** on the desk adds six fictional replies to different stops (from `backend/app/demo_data/sample_replies.json`); they go through the same reading and review as any reply. The example day itself comes from `backend/app/demo_data/example_day.json`. Pages refresh periodically. Only the driver's Delivered button (or the staff API) completes a delivery.
+Open **http://localhost:8017** and choose **Open the delivery desk**. This creates eight fictional stops. Reply on the customer phone beside the board, open the card under To approve, tap ✓ on what the driver needs, then switch to the driver phone. **Test demo** in the office adds six fictional replies to different stops (from `backend/app/demo_data/sample_replies.json`); they go through the same reading and review as any reply. The example day itself comes from `backend/app/demo_data/example_day.json`. Pages refresh periodically. Only the driver's Delivered button (or the staff API) completes a delivery.
 
 `SWIFTROUTE_PORT` changes the host port. The container stores local SQLite records in a named volume. `docker compose down` stops the application while preserving that volume.
 

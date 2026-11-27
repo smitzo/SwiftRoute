@@ -352,3 +352,96 @@ table.list {
     margin-left: 0;
   }
 }
+
+/* Phones beside the office */
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+.workspace.with-phones {
+  grid-template-columns: minmax(0, 1fr) 360px;
+}
+.phones {
+  position: sticky;
+  top: 0;
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  padding: 14px 14px 20px;
+  border-left: 1px solid var(--line);
+  background: var(--surface);
+  min-height: calc(100vh - 100px);
+}
+.phone-tabs {
+  display: flex;
+  gap: 4px;
+}
+.phone-tabs button {
+  flex: 1;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: var(--type-small);
+  font-weight: 500;
+}
+.phone-tabs button[aria-selected='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.phone-frame {
+  width: 100%;
+  height: min(720px, calc(100vh - 170px));
+  min-height: 480px;
+  border: 1px solid var(--line-strong);
+  border-radius: 22px;
+  background: var(--bg);
+}
+.phones .text-button {
+  justify-self: start;
+  font-size: var(--type-xs);
+}
+.guide {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 22px;
+  margin: 0;
+  padding: 8px 12px;
+  list-style: none;
+  background: var(--accent-soft);
+  font-size: var(--type-small);
+}
+.guide li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.guide b {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  background: var(--surface);
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  font-size: var(--type-xs);
+}
+
+@media (max-width: 1000px) {
+  .workspace.with-phones {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .phones {
+    position: static;
+    min-height: 0;
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+  .phone-frame {
+    max-width: 420px;
+    justify-self: center;
+  }
+}
