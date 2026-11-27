@@ -18,7 +18,7 @@ export default function DriverSees({ delivery, facts }: { delivery: Delivery; fa
             ))}
           </ul>
         ) : (
-          <p className="muted">No instructions yet. Confirm facts above to add them.</p>
+          <p className="muted">No instructions confirmed yet.</p>
         )}
         {waiting.length > 0 && <p className="withheld">Not yet confirmed: {waiting.join(', ')}.</p>}
       </div>

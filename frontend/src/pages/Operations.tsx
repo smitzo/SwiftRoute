@@ -13,10 +13,12 @@ function TopBar({
   data,
   health,
   status,
+  demo,
 }: {
   data: Stops | null;
   health: Health | null;
   status: React.ReactNode;
+  demo: React.ReactNode;
 }) {
   return (
     <header className="top-bar">
@@ -50,6 +52,7 @@ function TopBar({
           {health?.ai_configured ? 'Auto-reading on' : 'Auto-reading off'}
         </span>
         {status}
+        {demo}
         {data?.driver_token && (
           <a
             className="btn btn-small"
@@ -76,6 +79,30 @@ export default function Operations({ token }: { token: string }) {
   const [health, setHealth] = useState<Health | null>(null);
   const [selected, setSelected] = useState('');
   const [error, setError] = useState('');
+  const [demoBusy, setDemoBusy] = useState(false);
+  const [demoNote, setDemoNote] = useState('');
+  async function testDemo() {
+    setDemoBusy(true);
+    setDemoNote('');
+    try {
+      const result = await api<{ loaded: number; already_loaded: number }>(
+        '/api/operations/demo-replies',
+        token,
+        {},
+      );
+      setDemoNote(
+        result.loaded
+          ? `Added ${result.loaded} sample replies. Each one is read as it arrives.`
+          : 'The sample replies are already on this desk.',
+      );
+      setSelected('');
+      await refresh();
+    } catch (e) {
+      setDemoNote(errorText(e));
+    } finally {
+      setDemoBusy(false);
+    }
+  }
   const refresh = useCallback(async () => {
     setError('');
     try {
@@ -122,6 +149,16 @@ export default function Operations({ token }: { token: string }) {
       <TopBar
         data={data}
         health={health}
+        demo={
+          <button
+            className="btn btn-primary btn-small"
+            disabled={demoBusy || !readyToWrite}
+            onClick={() => void testDemo()}
+            title="Adds six fictional customer replies to this day's stops"
+          >
+            {demoBusy ? 'Adding replies…' : 'Test demo'}
+          </button>
+        }
         status={
           <ConnectionStatus
             ready={readyToWrite}
@@ -131,6 +168,11 @@ export default function Operations({ token }: { token: string }) {
           />
         }
       />
+      {demoNote && (
+        <p className="demo-note" role="status">
+          {demoNote}
+        </p>
+      )}
       {error && (
         <div className="notice notice-error" role="alert">
           {error}

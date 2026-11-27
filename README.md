@@ -47,7 +47,7 @@ Requires Docker Compose. From the repository root:
 docker compose up --build --detach
 ```
 
-Open **http://localhost:8017** and choose **Open the delivery desk**. This creates eight fictional stops. From the desk, open **Customer page** for a stop and **Driver page** in other windows. Reply as the customer, confirm the facts on the desk, and watch them appear on the driver's page. Pages refresh periodically. Only the driver's Delivered button (or the staff API) completes a delivery.
+Open **http://localhost:8017** and choose **Open the delivery desk**. This creates eight fictional stops. From the desk, open **Customer page** for a stop and **Driver page** in other windows. Reply as the customer, confirm the facts on the desk, and watch them appear on the driver's page. **Test demo** on the desk adds six fictional replies to different stops (from `backend/app/demo_data/sample_replies.json`); they go through the same reading and review as any reply. The example day itself comes from `backend/app/demo_data/example_day.json`. Pages refresh periodically. Only the driver's Delivered button (or the staff API) completes a delivery.
 
 `SWIFTROUTE_PORT` changes the host port. The container stores local SQLite records in a named volume. `docker compose down` stops the application while preserving that volume.
 
