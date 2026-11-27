@@ -1,14 +1,14 @@
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException, Response
-from pydantic import BaseModel, Field, field_validator
+from pydantic import AwareDatetime, BaseModel, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
-from .access import CustomerDelivery
+from .access import CustomerDelivery, StaffRun, staff_delivery
 from .dependencies import SessionDep
-from .models import CaseEvent, Message, utcnow
-from .views import iso
+from .models import CaseEvent, Fact, Message, utcnow
+from .views import delivery_view, fact_view, iso
 
 router = APIRouter(prefix="/api")
 
@@ -23,6 +23,11 @@ class ReplyInput(BaseModel):
         if not value.strip():
             raise ValueError("Please write a reply.")
         return value
+
+
+class PastedReply(ReplyInput):
+    source: Literal["sms", "whatsapp", "staff"] = "whatsapp"
+    original_sent_at: AwareDatetime | None = None
 
 
 def message_view(message):
@@ -98,3 +103,32 @@ def customer_messages(delivery: CustomerDelivery, session: SessionDep):
         select(Message).where(Message.delivery_id == delivery.id).order_by(Message.received_at)
     ).all()
     return [message_view(message) for message in messages]
+
+
+@router.post("/operations/deliveries/{delivery_id}/messages")
+def paste_reply(
+    delivery_id: str, payload: PastedReply, run: StaffRun, session: SessionDep, response: Response
+):
+    delivery = staff_delivery(delivery_id, run, session)
+    message, duplicate = save_reply(
+        session, delivery, payload, payload.source, payload.original_sent_at
+    )
+    response.status_code = 200 if duplicate else 201
+    return {**message_view(message), "duplicate": duplicate}
+
+
+@router.get("/operations/deliveries/{delivery_id}/case")
+def read_case(delivery_id: str, run: StaffRun, session: SessionDep):
+    delivery = staff_delivery(delivery_id, run, session)
+    messages = session.scalars(
+        select(Message).where(Message.delivery_id == delivery.id).order_by(Message.received_at)
+    ).all()
+    facts = session.scalars(
+        select(Fact).where(Fact.delivery_id == delivery.id).order_by(Fact.created_at)
+    ).all()
+    return {
+        "delivery": delivery_view(session, delivery),
+        "messages": [message_view(m) for m in messages],
+        "facts": [fact_view(f) for f in facts],
+        "customer_token": delivery.customer_token,
+    }
