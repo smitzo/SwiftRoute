@@ -1,8 +1,22 @@
 import { useState } from 'react';
-import { CheckCheck, MessageSquare, Truck } from 'lucide-react';
 import Brand from '../components/Brand';
 import { api, errorText } from '../lib/api';
 import type { Example } from '../types/delivery';
+
+const steps = [
+  {
+    title: 'The customer replies',
+    text: 'From the link in the morning message, in their own words. Staff can also paste a WhatsApp or SMS reply.',
+  },
+  {
+    title: 'Staff confirm each fact',
+    text: 'Each proposal quotes the reply exactly. Staff confirm, correct or reject it, one fact at a time.',
+  },
+  {
+    title: 'The driver sees confirmed facts',
+    text: 'Only confirmed instructions reach the stop list, and the driver’s order never changes on its own.',
+  },
+];
 
 export default function Landing() {
   const [busy, setBusy] = useState(false);
@@ -20,72 +34,69 @@ export default function Landing() {
   }
   return (
     <div className="landing">
-      <header className="landing-header">
+      <header className="landing-bar">
         <Brand />
-        <div className="actions">
-          <a className="btn btn-outline btn-small" href="/designs">
-            Compare five UI directions
-          </a>
-          <span className="badge">Synthetic demo</span>
-        </div>
+        <span className="chip chip-plain">Demo with fictional deliveries</span>
       </header>
       <main className="landing-main">
-        <div className="landing-copy">
-          <span className="eyebrow">BEFORE THE NEXT DELIVERY</span>
-          <h1>
-            Turn replies into
-            <br />
-            <span>confirmed instructions.</span>
-          </h1>
-          <p className="intro">
-            When calls don’t get through, keep the conversation moving. Collect a reply, review the
-            evidence, and give your driver a clear next step.
+        <section className="landing-copy">
+          <h1>Get the customer’s answer without a phone call.</h1>
+          <p>
+            SwiftRoute reads free-text replies about a delivery, proposes the facts in them with the
+            exact words as evidence, and puts only what staff confirm in front of the driver.
           </p>
-          <button className="btn btn-primary btn-large" onClick={start} disabled={busy}>
-            {busy ? 'Opening your delivery desk…' : 'Open delivery desk'}
-          </button>
-          <p className="fine-print">No account. Eight fictional stops. A fresh example for you.</p>
+          <div className="actions">
+            <button className="btn btn-primary btn-large" onClick={start} disabled={busy}>
+              {busy ? 'Opening the desk…' : 'Open the delivery desk'}
+            </button>
+          </div>
+          <p className="fine-print">
+            No account needed. Each visit creates a fresh day of eight fictional stops in Pune.
+          </p>
           {error && (
-            <p className="notice notice-error" role="alert">
+            <div className="notice notice-error" role="alert">
               {error}
-            </p>
+            </div>
           )}
-        </div>
-        <div className="landing-example">
-          <div className="example-heading">
-            <span className="badge badge-dark">A REALISTIC REPLY</span>
-            <span className="mono">SR-142</span>
+        </section>
+        <figure className="landing-sample" aria-label="Example reply and the resulting driver note">
+          <div className="sample-reply">
+            <span className="label">
+              Reply to <span className="num">SR-142</span> · 08:42
+            </span>
+            <p>
+              <mark>cant pick calls till 3</mark>, in meetings. <mark>after 6 is better</mark>.{' '}
+              <mark>tower B east gate</mark>, <mark>reception can take it if im not there</mark>
+            </p>
           </div>
-          <blockquote>
-            “cant pick calls till 3, in meetings. after 6 is better. tower B east gate, reception
-            can take it if im not there”
-          </blockquote>
-          <div className="example-foot">
-            <MessageSquare size={18} />
-            <span>One message. Several details that need the right meaning.</span>
+          <div className="sample-note">
+            <span className="label">Driver sees, once confirmed</span>
+            <ul>
+              <li>Tower B, east gate</li>
+              <li>If absent, reception may receive</li>
+              <li>No calls before 15:00</li>
+            </ul>
+            <p className="fine-print">
+              “After 6” is outside the 18:00 shift end, so it waits for an agreed window.
+            </p>
           </div>
-        </div>
-        <div className="workflow">
-          <section>
-            <MessageSquare />
-            <h2>Customers reply naturally</h2>
-            <p>A delivery link or a message pasted from an existing conversation.</p>
-          </section>
-          <section>
-            <CheckCheck />
-            <h2>Staff confirm the facts</h2>
-            <p>AI proposes. Each fact has a source quote. You decide what is accepted.</p>
-          </section>
-          <section>
-            <Truck />
-            <h2>Drivers see what matters</h2>
-            <p>Confirmed instructions on their stop list. No automatic reshuffling.</p>
-          </section>
-        </div>
+        </figure>
       </main>
-      <footer className="landing-footer">
-        <span>SwiftRoute Logistics · Fictional recruitment exercise</span>
-        <span>No real deliveries or messages are sent.</span>
+      <section className="landing-steps" aria-label="How it works">
+        <ol>
+          {steps.map((s, i) => (
+            <li key={s.title}>
+              <span className="num">{i + 1}</span>
+              <div>
+                <h2>{s.title}</h2>
+                <p>{s.text}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
+      <footer className="landing-foot">
+        SwiftRoute is a fictional courier. No real deliveries, calls or messages are made.
       </footer>
     </div>
   );
