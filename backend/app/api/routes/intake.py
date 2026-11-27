@@ -6,9 +6,10 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from backend.app.ai.pipeline import interpret_message, is_retryable
+from backend.app.ai.proposals import field_flags
 from backend.app.api.auth import CustomerDelivery, StaffRun, staff_delivery
 from backend.app.api.dependencies import SessionDep
-from backend.app.db.models import CaseEvent, Fact, Message, utcnow
+from backend.app.db.models import CaseEvent, Driver, Fact, Message, Run, utcnow
 from backend.app.services.presenters import delivery_view, fact_view, iso
 
 router = APIRouter(prefix="/api")
@@ -16,7 +17,8 @@ router = APIRouter(prefix="/api")
 
 class ReplyInput(BaseModel):
     submission_id: Annotated[str, Field(min_length=8, max_length=64, pattern=r"^[a-zA-Z0-9_-]+$")]
-    text: Annotated[str, Field(min_length=1, max_length=2000)]
+    # Storage limit; replies longer than the interpretation limit are kept for manual review.
+    text: Annotated[str, Field(min_length=1, max_length=10000)]
 
     @field_validator("text")
     @classmethod
@@ -24,6 +26,10 @@ class ReplyInput(BaseModel):
         if not value.strip():
             raise ValueError("Please write a reply.")
         return value
+
+
+class OriginalTime(BaseModel):
+    original_sent_at: AwareDatetime
 
 
 class PastedReply(ReplyInput):
@@ -171,6 +177,39 @@ def mark_handled(
             )
         )
         session.commit()
+    return staff_message_view(message, request.app.state.settings)
+
+
+@router.post("/operations/deliveries/{delivery_id}/messages/{message_id}/original-time")
+def set_original_time(
+    delivery_id: str,
+    message_id: str,
+    payload: OriginalTime,
+    run: StaffRun,
+    session: SessionDep,
+    request: Request,
+):
+    delivery = staff_delivery(delivery_id, run, session)
+    message = staff_message(session, delivery, message_id)
+    if message.source == "customer" or message.original_sent_at is not None:
+        raise HTTPException(409, "This message already has its original time.")
+    message.original_sent_at = payload.original_sent_at
+    driver, case_run = session.get(Driver, delivery.driver_id), session.get(Run, delivery.run_id)
+    kept = {"conflicts_with_confirmed", "needs_clarification"}
+    for fact in session.scalars(
+        select(Fact).where(Fact.message_id == message.id, Fact.state == "proposed")
+    ):
+        fresh = field_flags(fact.kind, fact.value, fact.quote, message, driver, case_run)
+        fact.flags = list(dict.fromkeys(fresh + [f for f in fact.flags if f in kept]))
+    session.add(
+        CaseEvent(
+            run_id=run.id,
+            delivery_id=delivery.id,
+            kind="original_time_recorded",
+            payload={"message_id": message.id, "original_sent_at": iso(message.original_sent_at)},
+        )
+    )
+    session.commit()
     return staff_message_view(message, request.app.state.settings)
 
 

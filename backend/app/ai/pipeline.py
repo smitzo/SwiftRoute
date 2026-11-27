@@ -21,6 +21,7 @@ MANUAL_REASONS = {
     "limit_reached": "The configured inference limit was reached. Review this reply manually.",
     "unavailable": "Interpretation was unavailable. The original reply is saved for manual review.",
     "processing_failed": "The proposal could not be saved. Review this reply manually or retry.",
+    "too_long": "This reply is longer than the interpretation limit. Review it manually.",
 }
 STALL_GRACE = timedelta(seconds=60)
 
@@ -70,6 +71,10 @@ def interpret_message(app, message_id):
         delivery = session.get(Delivery, message.delivery_id)
         if not settings.ai_configured:
             message.ai_state, message.ai_detail = "manual", MANUAL_REASONS["not_configured"]
+            session.commit()
+            return
+        if len(message.text) > settings.max_message_length:
+            message.ai_state, message.ai_detail = "manual", MANUAL_REASONS["too_long"]
             session.commit()
             return
         claimed = session.execute(

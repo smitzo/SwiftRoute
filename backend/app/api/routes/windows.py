@@ -42,11 +42,17 @@ def clarify(delivery_id: str, run: StaffRun, session: SessionDep):
     if delivery.status == "delivered":
         raise HTTPException(409, "This delivery is already complete.")
     driver = session.get(Driver, delivery.driver_id)
-    delivery.offered_windows = [
+    offered = [
         {"start_minute": start, "end_minute": end}
         for start, end in [(840, 900), (960, 1020), (1020, 1080)]
         if within_shift(start, end, driver)
     ]
+    if not offered:
+        raise HTTPException(
+            409,
+            "No standard window fits this driver's shift. Follow up with the customer directly.",
+        )
+    delivery.offered_windows = offered
     delivery.clarification = (
         "Which of these delivery windows works for you? "
         "Your choice stays pending until staff confirm it."
