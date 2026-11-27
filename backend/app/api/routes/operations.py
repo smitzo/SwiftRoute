@@ -7,8 +7,7 @@ from sqlalchemy import select
 from backend.app.api.auth import StaffRun, staff_delivery
 from backend.app.api.dependencies import SessionDep
 from backend.app.db.models import CaseEvent, Delivery, Driver, Fact, Message, WindowRequest
-from backend.app.services.presenters import delivery_view
-from backend.app.services.presenters import iso
+from backend.app.services.presenters import delivery_view, iso
 
 router = APIRouter(prefix="/api/operations")
 
@@ -40,7 +39,10 @@ def has_pending(session, delivery_id):
     return bool(
         windows
         or any(f.state in {"proposed", "invalid"} for f in facts)
-        or any(not any(f.message_id == m.id for f in facts) for m in messages)
+        or any(m.ai_state in {"pending", "processing"} for m in messages)
+        or any(
+            m.handled_at is None and not any(f.message_id == m.id for f in facts) for m in messages
+        )
     )
 
 

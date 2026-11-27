@@ -57,6 +57,8 @@ export type Message = {
   original_sent_at: string | null;
   ai_state: string;
   ai_detail: string | null;
+  handled_at?: string | null;
+  retryable?: boolean;
 };
 export type Case = {
   delivery: Delivery;

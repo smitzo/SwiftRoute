@@ -1,7 +1,11 @@
+from datetime import timedelta, timezone
+
 from sqlalchemy import select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 
+from backend.app.ai.prompt import SYSTEM_PROMPT, build_context
+from backend.app.ai.proposals import prepare_facts
 from backend.app.db.models import (
     CaseEvent,
     Delivery,
@@ -11,14 +15,50 @@ from backend.app.db.models import (
     Run,
     utcnow,
 )
-from backend.app.ai.prompt import SYSTEM_PROMPT, build_context
-from backend.app.ai.proposals import prepare_facts
 
 MANUAL_REASONS = {
     "not_configured": "OpenAI is not configured. Review this reply manually.",
     "limit_reached": "The configured inference limit was reached. Review this reply manually.",
     "unavailable": "Interpretation was unavailable. The original reply is saved for manual review.",
+    "processing_failed": "The proposal could not be saved. Review this reply manually or retry.",
 }
+STALL_GRACE = timedelta(seconds=60)
+
+
+def aware(value):
+    return value.replace(tzinfo=timezone.utc) if value and value.tzinfo is None else value
+
+
+def is_stalled(message, settings) -> bool:
+    claimed = aware(message.ai_claimed_at)
+    return (
+        message.ai_state == "processing"
+        and claimed is not None
+        and utcnow() - claimed > timedelta(seconds=settings.inference_timeout) + STALL_GRACE
+    )
+
+
+def is_retryable(message, settings) -> bool:
+    return message.ai_state == "manual" or is_stalled(message, settings)
+
+
+def mark_manual(app, message_id, reason, call_state):
+    with app.state.sessions() as session:
+        message = session.get(Message, message_id)
+        delivery = session.get(Delivery, message.delivery_id)
+        message.ai_state, message.ai_detail = "manual", MANUAL_REASONS[reason]
+        call = session.scalar(select(InferenceCall).where(InferenceCall.message_id == message_id))
+        if call is not None:
+            call.state = call_state
+        session.add(
+            CaseEvent(
+                run_id=delivery.run_id,
+                delivery_id=delivery.id,
+                kind="interpretation_unavailable",
+                payload={"message_id": message_id, "reason": call_state},
+            )
+        )
+        session.commit()
 
 
 def interpret_message(app, message_id):
@@ -35,7 +75,7 @@ def interpret_message(app, message_id):
         claimed = session.execute(
             update(Message)
             .where(Message.id == message.id, Message.ai_state == "pending")
-            .values(ai_state="processing")
+            .values(ai_state="processing", ai_claimed_at=utcnow())
         )
         if claimed.rowcount != 1:
             session.rollback()
@@ -64,7 +104,13 @@ def interpret_message(app, message_id):
             message.ai_state, message.ai_detail = "manual", MANUAL_REASONS["limit_reached"]
             session.commit()
             return
-        session.add(InferenceCall(message_id=message_id, model=settings.openai_model))
+        call = session.scalar(select(InferenceCall).where(InferenceCall.message_id == message_id))
+        if call is None:
+            session.add(InferenceCall(message_id=message_id, model=settings.openai_model))
+        else:
+            # A staff retry reuses the one call record per message; events keep the history.
+            call.model, call.state = settings.openai_model, "started"
+            call.input_tokens = call.output_tokens = call.latency_ms = 0
         context = build_context(session, delivery, message)
         session.commit()
 
@@ -73,29 +119,29 @@ def interpret_message(app, message_id):
         result = app.state.interpreter.interpret(SYSTEM_PROMPT, context)
     except Exception:
         # Provider errors may contain sensitive request details. Never return their raw text.
-        result = None
+        mark_manual(app, message_id, "unavailable", "unavailable")
+        return
 
-    with app.state.sessions() as session:
-        message = session.get(Message, message_id)
-        delivery = session.get(Delivery, message.delivery_id)
-        call = session.scalar(select(InferenceCall).where(InferenceCall.message_id == message_id))
-        if result is None:
-            message.ai_state, message.ai_detail = "manual", MANUAL_REASONS["unavailable"]
-            call.state = "unavailable"
-            kind = "interpretation_unavailable"
-        else:
+    try:
+        with app.state.sessions() as session:
+            message = session.get(Message, message_id)
+            delivery = session.get(Delivery, message.delivery_id)
+            call = session.scalar(
+                select(InferenceCall).where(InferenceCall.message_id == message_id)
+            )
             session.add_all(prepare_facts(session, delivery, message, result.extraction))
             message.ai_state, message.ai_detail = "processed", None
             call.state = "completed"
             call.input_tokens, call.output_tokens = result.input_tokens, result.output_tokens
             call.latency_ms = result.latency_ms
-            kind = "interpretation_proposed"
-        session.add(
-            CaseEvent(
-                run_id=delivery.run_id,
-                delivery_id=delivery.id,
-                kind=kind,
-                payload={"message_id": message_id, "model": settings.openai_model},
+            session.add(
+                CaseEvent(
+                    run_id=delivery.run_id,
+                    delivery_id=delivery.id,
+                    kind="interpretation_proposed",
+                    payload={"message_id": message_id, "model": settings.openai_model},
+                )
             )
-        )
-        session.commit()
+            session.commit()
+    except Exception:
+        mark_manual(app, message_id, "processing_failed", "processing_failed")

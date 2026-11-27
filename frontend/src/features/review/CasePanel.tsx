@@ -78,6 +78,19 @@ export default function CasePanel({
       setBusy(false);
     }
   }
+  async function messageAction(messageId: string, action: 'handled' | 'retry') {
+    setBusy(true);
+    setError('');
+    try {
+      await api(`${base}/messages/${messageId}/${action}`, token, {});
+      await changed();
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  const factMessages = new Set(data?.facts.map((f) => f.message_id));
   async function copy() {
     if (!data) return;
     try {
@@ -227,6 +240,33 @@ export default function CasePanel({
                     ? `Original time: ${new Date(m.original_sent_at).toLocaleString()}`
                     : 'Original sent time unknown · relative dates need clarification'}
                 </small>
+                {d.status !== 'delivered' && (
+                  <div className="actions">
+                    {m.retryable && (
+                      <button
+                        type="button"
+                        className="btn btn-outline btn-small"
+                        disabled={busy}
+                        onClick={() => void messageAction(m.id, 'retry')}
+                      >
+                        Retry interpretation
+                      </button>
+                    )}
+                    {!m.handled_at &&
+                      !factMessages.has(m.id) &&
+                      !['pending', 'processing'].includes(m.ai_state) && (
+                        <button
+                          type="button"
+                          className="btn btn-ghost btn-small"
+                          disabled={busy}
+                          onClick={() => void messageAction(m.id, 'handled')}
+                        >
+                          Nothing to extract
+                        </button>
+                      )}
+                    {m.handled_at && <small>Handled · nothing to extract</small>}
+                  </div>
+                )}
               </article>
             ))}
           </div>
