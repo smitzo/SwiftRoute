@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ArrowUpRight, Copy, MessageSquarePlus, Send } from 'lucide-react';
-import { api, customerLink, errorText, sourceTime, windowLabel } from '../../lib/api';
+import { api, clock, customerLink, errorText, sourceTime, windowLabel } from '../../lib/api';
 import { newDraft, readLocal, writeLocal } from '../../lib/storage';
 import type { Draft } from '../../lib/storage';
 import type { Case, Delivery, Fact, Message } from '../../types/delivery';
@@ -9,6 +9,7 @@ import Proposals from './Proposals';
 import { FactReview, ManualFact } from './FactReview';
 import { StaffWindows } from '../windows/WindowChoices';
 import History from './History';
+import DriverSees from './DriverSees';
 import { numberedFacts, segments } from './evidence';
 
 type PasteDraft = Draft & { source: string; original_time: string };
@@ -390,6 +391,9 @@ export default function CasePanel({
         <Proposals
           facts={data.facts}
           messages={data.messages}
+          shiftEnd={clock(d.driver.shift_end)}
+          lit={lit}
+          onLight={setLit}
           renderActions={
             open
               ? (fact) => (
@@ -412,13 +416,14 @@ export default function CasePanel({
         <History base={base} token={token} />
       </div>
       <aside className="case-side">
-        {d.driver_note && (
-          <section className="panel section-body">
-            <span className="label">Driver sees · confirmed only</span>
-            <p>{d.driver_note}</p>
-          </section>
-        )}
-        <StaffWindows delivery={d} token={token} base={base} onChanged={changed} />
+        <DriverSees delivery={d} facts={data.facts} />
+        <StaffWindows
+          delivery={d}
+          facts={data.facts}
+          token={token}
+          base={base}
+          onChanged={changed}
+        />
       </aside>
     </div>
   );

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { CalendarClock, Check, Send, X } from 'lucide-react';
-import { api, errorText, windowLabel } from '../../lib/api';
-import type { Delivery, Window } from '../../types/delivery';
+import { api, clock, errorText, windowLabel } from '../../lib/api';
+import type { Delivery, Fact, Window } from '../../types/delivery';
 
 export function CustomerWindows({
   delivery,
@@ -98,13 +98,80 @@ export function CustomerWindows({
   );
 }
 
+function ShiftBar({ delivery, asked }: { delivery: Delivery; asked: Fact | undefined }) {
+  const { shift_start, shift_end } = delivery.driver;
+  const from = Math.max(0, Math.floor((shift_start - 60) / 60) * 60);
+  const to = Math.min(1440, Math.ceil((shift_end + 120) / 60) * 60);
+  const pos = (m: number) => `${((Math.min(Math.max(m, from), to) - from) / (to - from)) * 100}%`;
+  const span = (a: number, b: number) => ({ left: pos(a), width: `calc(${pos(b)} - ${pos(a)})` });
+  const request = delivery.window_requests.find((w) => w.state === 'pending');
+  const askStart = asked?.value.start_minute;
+  const askEnd = asked?.value.end_minute;
+  const ticks = [];
+  for (let m = from; m <= to; m += 180) ticks.push(m);
+  return (
+    <figure className="shift-bar">
+      <div
+        className="shift-track"
+        role="img"
+        aria-label={`Shift ${windowLabel(shift_start, shift_end)}.${
+          askStart != null ? ` Customer asked from ${clock(askStart)}.` : ''
+        }${request ? ` Customer chose ${windowLabel(request.start_minute, request.end_minute)}.` : ''}`}
+      >
+        <span className="shift-on" style={span(shift_start, shift_end)} />
+        {delivery.accepted_start != null && delivery.accepted_end != null && (
+          <span
+            className="shift-accepted"
+            style={span(delivery.accepted_start, delivery.accepted_end)}
+          />
+        )}
+        {askStart != null && <span className="shift-asked" style={span(askStart, askEnd ?? to)} />}
+        {request && (
+          <span className="shift-chosen" style={span(request.start_minute, request.end_minute)} />
+        )}
+      </div>
+      <div className="shift-scale num" aria-hidden="true">
+        {ticks.map((m) => (
+          <span key={m} style={{ left: pos(m) }}>
+            {String(Math.floor(m / 60)).padStart(2, '0')}
+          </span>
+        ))}
+      </div>
+      <figcaption className="shift-legend">
+        <span>
+          <i className="key key-on" />
+          Shift
+        </span>
+        <span>
+          <i className="key key-accepted" />
+          Accepted
+        </span>
+        {askStart != null && (
+          <span>
+            <i className="key key-asked" />
+            Asked
+          </span>
+        )}
+        {request && (
+          <span>
+            <i className="key key-chosen" />
+            Chosen
+          </span>
+        )}
+      </figcaption>
+    </figure>
+  );
+}
+
 export function StaffWindows({
   delivery,
+  facts,
   token,
   base,
   onChanged,
 }: {
   delivery: Delivery;
+  facts: Fact[];
   token: string;
   base: string;
   onChanged: () => Promise<void>;
@@ -113,6 +180,9 @@ export function StaffWindows({
   const [error, setError] = useState('');
   const [reason, setReason] = useState('');
   const pending = delivery.window_requests.filter((w) => w.state === 'pending');
+  const asked = [...facts]
+    .reverse()
+    .find((f) => f.kind === 'delivery_window' && ['proposed', 'invalid'].includes(f.state));
   async function offer() {
     setBusy(true);
     setError('');
@@ -140,37 +210,28 @@ export function StaffWindows({
   }
   if (delivery.status === 'delivered') return null;
   return (
-    <section className="panel">
+    <section className="panel" aria-labelledby="window-heading">
       <div className="panel-heading">
-        <h2>
-          <CalendarClock size={17} />
-          Agree a delivery window
-        </h2>
-        {pending.length > 0 && <span className="badge badge-pending">Customer request</span>}
+        <h2 id="window-heading">Delivery time</h2>
+        <span className="counter num">
+          Shift {windowLabel(delivery.driver.shift_start, delivery.driver.shift_end)}
+        </span>
       </div>
       <div className="section-body">
-        <p className="muted">
-          Shift: {windowLabel(delivery.driver.shift_start, delivery.driver.shift_end)}. A vague or
-          out-of-shift request needs clarification before acceptance.
-        </p>
-        {delivery.offered_windows.length > 0 && (
-          <div className="offered-windows">
-            <small>AVAILABLE ON THE CUSTOMER PAGE</small>
-            <p>
-              {delivery.offered_windows
-                .map((w) => windowLabel(w.start_minute, w.end_minute))
-                .join(' · ')}
-            </p>
-          </div>
-        )}
+        <ShiftBar delivery={delivery} asked={asked} />
         {pending.map((w) => (
-          <div className="window-request" key={w.id}>
-            <div>
-              <span className="eyebrow">REQUESTED · NOT YET ACCEPTED</span>
-              <h3>{windowLabel(w.start_minute, w.end_minute)}</h3>
+          <div className="window-decision" key={w.id}>
+            <div className="window-line">
+              <strong className="num">{windowLabel(w.start_minute, w.end_minute)}</strong>
+              <span>Customer chose</span>
             </div>
+            <p className="fine-print">
+              The accepted window stays{' '}
+              {windowLabel(delivery.accepted_start, delivery.accepted_end)} until you accept. The
+              stop order does not change.
+            </p>
             <label>
-              Decision note · optional
+              Note <small>optional</small>
               <input maxLength={400} value={reason} onChange={(e) => setReason(e.target.value)} />
             </label>
             <div className="actions">
@@ -180,14 +241,14 @@ export function StaffWindows({
                 onClick={() => void decide(w.id, 'accept')}
               >
                 <Check size={14} />
-                Accept window
+                Accept {windowLabel(w.start_minute, w.end_minute)}
               </button>
               <button
-                className="btn btn-outline btn-small"
+                className="btn btn-small"
                 disabled={busy}
                 onClick={() => void decide(w.id, 'follow_up')}
               >
-                Arrange another time
+                Follow up
               </button>
               <button
                 className="btn btn-ghost btn-small"
@@ -198,27 +259,35 @@ export function StaffWindows({
                 Decline
               </button>
             </div>
-            <p className="fine-print">
-              Acceptance updates the delivery time. The driver’s stop order stays as arranged.
-            </p>
           </div>
         ))}
+        {delivery.offered_windows.length > 0 && !pending.length && (
+          <div className="window-line">
+            <span className="num">
+              {delivery.offered_windows
+                .map((w) => windowLabel(w.start_minute, w.end_minute))
+                .join(' · ')}
+            </span>
+            <span>Offered on the customer page</span>
+          </div>
+        )}
         {error && (
           <div role="alert" className="notice notice-error">
             {error}
           </div>
         )}
-        <button className="btn btn-outline btn-small" disabled={busy} onClick={() => void offer()}>
-          <Send size={14} />
-          {busy
-            ? 'Saving…'
-            : delivery.offered_windows.length
-              ? 'Refresh offered windows'
-              : 'Offer in-shift windows'}
-        </button>
+        <div className="actions">
+          <button className="btn btn-small" disabled={busy} onClick={() => void offer()}>
+            <Send size={14} />
+            {busy
+              ? 'Saving…'
+              : delivery.offered_windows.length
+                ? 'Offer windows again'
+                : 'Offer windows in the shift'}
+          </button>
+        </div>
         <p className="fine-print">
-          This adds a fixed clarification to the customer page. It does not send a WhatsApp or SMS
-          message.
+          Offered windows appear on the customer page. Nothing is sent by WhatsApp or SMS.
         </p>
       </div>
     </section>
