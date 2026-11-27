@@ -34,16 +34,15 @@ export function CustomerWindows({
   const status =
     latest &&
     (latest.state === 'pending'
-      ? 'Requested. Your current time stays until the team confirms.'
+      ? 'Requested. We’ll confirm shortly.'
       : latest.state === 'accepted'
-        ? 'Confirmed by the team.'
+        ? 'Confirmed.'
         : latest.state === 'follow_up'
-          ? 'The team will arrange another time with you.'
-          : 'Not available. Please write below what would work.');
+          ? 'The team will contact you about another time.'
+          : 'Not available. Tell us below what would work.');
   return (
     <section className="choose" aria-labelledby="choose-heading">
       <h2 id="choose-heading">Pick a delivery time</h2>
-      {delivery.clarification && <p className="muted">{delivery.clarification}</p>}
       {delivery.offered_windows.length > 0 && (
         <div className="choices">
           {delivery.offered_windows.map((w) => {

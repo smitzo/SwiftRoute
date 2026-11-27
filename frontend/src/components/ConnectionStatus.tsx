@@ -8,12 +8,15 @@ export default function ConnectionStatus({
   online,
   savedAt,
   onRefresh,
+  quiet = false,
 }: {
+  quiet?: boolean;
   ready: boolean;
   online: boolean;
   savedAt: number | null;
   onRefresh: () => void;
 }) {
+  if (ready && quiet) return null;
   if (ready)
     return (
       <span className="last-loaded">
