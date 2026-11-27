@@ -1,29 +1,85 @@
-export type FactKind = 'delivery_window' | 'call_availability' | 'entrance' | 'receiver' | 'contact_preference' | 'question';
+export type FactKind =
+  | 'delivery_window'
+  | 'call_availability'
+  | 'entrance'
+  | 'receiver'
+  | 'contact_preference'
+  | 'question';
 export type FactValue = {
-  label: string; start_minute?: number | null; end_minute?: number | null;
-  service_date?: string | null; mode?: string | null; receiver?: string | null; condition?: string | null;
+  label: string;
+  start_minute?: number | null;
+  end_minute?: number | null;
+  service_date?: string | null;
+  mode?: string | null;
+  receiver?: string | null;
+  condition?: string | null;
 };
 export type Fact = {
-  id: string; message_id: string; kind: FactKind; value: FactValue; quote: string;
-  flags: string[]; state: string; origin: string;
+  id: string;
+  message_id: string;
+  kind: FactKind;
+  value: FactValue;
+  quote: string;
+  flags: string[];
+  state: string;
+  origin: string;
 };
 export type Driver = { name: string; city: string; shift_start: number; shift_end: number };
 export type Window = { start_minute: number; end_minute: number };
 export type WindowRequest = Window & { id: string; state: string };
 export type Delivery = {
-  id: string; reference: string; customer_name: string; address: string; neighborhood: string;
-  status: string; planned_start: number | null; planned_end: number | null;
-  accepted_start: number | null; accepted_end: number | null; position: number;
-  service_date: string; timezone: string; driver: Driver; confirmed_facts: Fact[];
-  driver_note: string; clarification: string | null; offered_windows: Window[];
-  window_requests: WindowRequest[]; pending?: boolean;
+  id: string;
+  reference: string;
+  customer_name: string;
+  address: string;
+  neighborhood: string;
+  status: string;
+  planned_start: number | null;
+  planned_end: number | null;
+  accepted_start: number | null;
+  accepted_end: number | null;
+  position: number;
+  service_date: string;
+  timezone: string;
+  driver: Driver;
+  confirmed_facts: Fact[];
+  driver_note: string;
+  clarification: string | null;
+  offered_windows: Window[];
+  window_requests: WindowRequest[];
+  pending?: boolean;
 };
 export type Message = {
-  id: string; text: string; source: string; received_at: string; original_sent_at: string | null;
-  ai_state: string; ai_detail: string | null;
+  id: string;
+  text: string;
+  source: string;
+  received_at: string;
+  original_sent_at: string | null;
+  ai_state: string;
+  ai_detail: string | null;
 };
-export type Case = { delivery: Delivery; messages: Message[]; facts: Fact[]; customer_token: string };
-export type Stops = { service_date: string; timezone: string; driver: Driver; stops: Delivery[]; completed: Delivery[] };
-export type Example = { run_id: string; staff_token: string; customer_links: { delivery_id: string; reference: string; token: string }[] };
+export type Case = {
+  delivery: Delivery;
+  messages: Message[];
+  facts: Fact[];
+  customer_token: string;
+};
+export type Stops = {
+  service_date: string;
+  timezone: string;
+  driver: Driver;
+  stops: Delivery[];
+  completed: Delivery[];
+};
+export type Example = {
+  run_id: string;
+  staff_token: string;
+  customer_links: { delivery_id: string; reference: string; token: string }[];
+};
 export type Health = { status: string; synthetic_data: boolean; ai_configured: boolean };
-export type CaseEvent = { id: string; kind: string; payload: Record<string, unknown>; created_at: string };
+export type CaseEvent = {
+  id: string;
+  kind: string;
+  payload: Record<string, unknown>;
+  created_at: string;
+};

@@ -51,6 +51,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         response.headers["X-Frame-Options"] = "DENY"
         if request.url.path.startswith(("/api/", "/health")):
             response.headers["Cache-Control"] = "no-store"
+        elif request.url.path in {"/", "/customer", "/operations", "/sw.js"}:
+            response.headers["Cache-Control"] = "no-cache"
         return response
 
     app.add_middleware(
