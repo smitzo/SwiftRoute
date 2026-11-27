@@ -1,7 +1,8 @@
 import time
 from dataclasses import dataclass
 
-from openai import OpenAI, OpenAIError
+import openai
+from pydantic import ValidationError
 
 from backend.app.ai.schemas import Extraction
 from backend.app.core.config import Settings
@@ -16,7 +17,36 @@ class Interpretation:
 
 
 class InferenceUnavailable(Exception):
-    pass
+    """Carries only a short category, never provider text that may echo the request."""
+
+    @property
+    def category(self) -> str:
+        return self.args[0] if self.args else "provider_error"
+
+
+# Most specific first: a timeout is also a connection error.
+ERROR_CATEGORIES = (
+    (openai.APITimeoutError, "timeout"),
+    (openai.APIConnectionError, "connection"),
+    (openai.AuthenticationError, "auth"),
+    (openai.PermissionDeniedError, "auth"),
+    (openai.RateLimitError, "rate_limited"),
+    (openai.NotFoundError, "model_not_found"),
+    (openai.BadRequestError, "bad_request"),
+    (openai.UnprocessableEntityError, "bad_request"),
+    (openai.LengthFinishReasonError, "incomplete"),
+    (openai.ContentFilterFinishReasonError, "refusal"),
+    (openai.APIStatusError, "provider_error"),
+)
+
+
+def categorise(exc: Exception) -> str:
+    if isinstance(exc, ValidationError):
+        return "invalid_output"
+    for kind, category in ERROR_CATEGORIES:
+        if isinstance(exc, kind):
+            return category
+    return "provider_error"
 
 
 class OpenAIInterpreter:
@@ -28,7 +58,7 @@ class OpenAIInterpreter:
         if self.client is None:
             if not self.settings.ai_configured:
                 raise InferenceUnavailable("not_configured")
-            self.client = OpenAI(
+            self.client = openai.OpenAI(
                 api_key=self.settings.openai_api_key,
                 timeout=self.settings.inference_timeout,
                 max_retries=0,
@@ -39,15 +69,17 @@ class OpenAIInterpreter:
                 model=self.settings.openai_model,
                 input=[{"role": "system", "content": system}, {"role": "user", "content": context}],
                 text_format=Extraction,
+                # Reasoning models spend part of this budget before answering; an exhausted
+                # budget is reported as "incomplete" rather than silently truncated.
                 max_output_tokens=2400,
                 store=False,
             )
-        except OpenAIError as exc:
-            raise InferenceUnavailable("provider_unavailable") from exc
+        except (openai.OpenAIError, ValidationError) as exc:
+            raise InferenceUnavailable(categorise(exc)) from exc
         if response.status != "completed":
-            raise InferenceUnavailable("incomplete_response")
+            raise InferenceUnavailable("incomplete")
         if response.output_parsed is None:
-            raise InferenceUnavailable("refusal_or_invalid_output")
+            raise InferenceUnavailable("refusal")
         usage = response.usage
         return Interpretation(
             extraction=response.output_parsed,

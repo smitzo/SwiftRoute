@@ -104,6 +104,10 @@ def review_fact(
             raise HTTPException(422, "An open question requires clarification, not confirmation.")
         if payload.action == "correct" and (payload.value is None or not payload.reason.strip()):
             raise HTTPException(422, "Corrections need the replacement value and a reason.")
+        if payload.action == "confirm" and "ambiguous_time" in fact.flags:
+            raise HTTPException(
+                422, "This time could mean AM or PM. Correct it with the intended time."
+            )
         value = payload.value.model_dump() if payload.action == "correct" else fact.value
         value = FactValue.model_validate(value).model_dump()
         message = session.get(Message, fact.message_id)

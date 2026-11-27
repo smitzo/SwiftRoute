@@ -6,15 +6,15 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from backend.app.api.routes.context import router as access_router
 from backend.app.ai.client import OpenAIInterpreter
-from backend.app.core.config import Settings
-from backend.app.db.session import make_engine, make_sessions, migrate
+from backend.app.api.routes.context import router as access_router
 from backend.app.api.routes.examples import router as demo_router
 from backend.app.api.routes.intake import router as intake_router
 from backend.app.api.routes.operations import router as operations_router
 from backend.app.api.routes.review import router as review_router
 from backend.app.api.routes.windows import router as windows_router
+from backend.app.core.config import Settings
+from backend.app.db.session import make_engine, make_sessions, migrate
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:

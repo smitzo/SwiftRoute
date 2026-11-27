@@ -21,6 +21,10 @@ def driver_note(facts):
             mode = value.get("mode")
             if mode == "unavailable_before" and end is not None:
                 parts.append(f"No calls before {clock(end)}")
+            elif mode == "unavailable_after" and start is not None:
+                parts.append(f"No calls after {clock(start)}")
+            elif mode == "available_before" and end is not None:
+                parts.append(f"Calls before {clock(end)}")
             elif mode == "available_after" and start is not None:
                 parts.append(f"Calls after {clock(start)}")
             elif (

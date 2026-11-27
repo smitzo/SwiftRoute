@@ -4,9 +4,8 @@ from zoneinfo import ZoneInfo
 
 from sqlalchemy.orm import Session
 
-from backend.app.db.models import CaseEvent, Delivery, Driver, Run
-
 from backend.app.core.tokens import token_hash
+from backend.app.db.models import CaseEvent, Delivery, Driver, Run
 
 
 def create_demo(session: Session) -> dict:

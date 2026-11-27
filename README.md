@@ -109,7 +109,8 @@ Process variables take precedence over file values, then defaults apply. Do not 
 | `APP_ENV` | `local`, `test` or `production` |
 | `OPENAI_API_KEY`, `OPENAI_MODEL` | Server-only inference; empty values keep manual mode |
 | `INFERENCE_TIMEOUT` | 20 seconds; positive and at most 60 |
-| `DAILY_CALL_LIMIT`, `RUN_CALL_LIMIT`, `DELIVERY_CALL_LIMIT` | 100 / 12 / 4 attempts; 0 disables interpretation |
+| `DAILY_CALL_LIMIT`, `RUN_CALL_LIMIT`, `DELIVERY_CALL_LIMIT` | 100 / 6 / 4 attempts; 0 disables interpretation |
+| `DAILY_EXAMPLE_LIMIT` | 200 new examples per UTC day; protects the shared demo database |
 | `ALLOWED_ORIGINS` | Development frontend origins, comma separated |
 | `VITE_API_BASE_URL` | Public browser API origin; empty for same-origin requests |
 | `SWIFTROUTE_API_TARGET` | Vite proxy target; default `http://127.0.0.1:8017` |
@@ -120,7 +121,7 @@ Only `VITE_*` values are browser configuration, and those values are public. Kee
 ## Design boundaries
 
 - Customer-requested times stay separate from accepted windows. Code rejects delivery windows outside the assigned driver shift.
-- AI handles interpretation only: no tools, status changes, routing or generated outgoing messages. It makes at most one bounded provider attempt per message, with per-delivery, per-example and daily call limits.
+- AI handles interpretation only: no tools, status changes, routing or generated outgoing messages. It makes one bounded provider attempt per message, plus any retry staff request, within per-delivery, per-example and daily call limits. The model copies times as written; code converts them and leaves AM/PM ambiguity for staff.
 - Original replies, exact evidence quotes and review decisions are persisted. Quote matching anchors evidence; staff still check meaning, dates and conditions.
 - A reply never changes delivery completion or silently reorders the driver list. Confirmed receiver conditions remain in the driver note.
 - Previously loaded confirmed records and local reply drafts survive outages. Shared-record changes require refresh and explicit resubmission; there is no background write queue.

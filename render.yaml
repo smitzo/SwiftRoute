@@ -13,9 +13,12 @@ services:
         sync: false
       - key: OPENAI_MODEL
         sync: false
+      # About 25 fully used examples a day; resize from recorded token usage.
       - key: DAILY_CALL_LIMIT
-        value: "30"
+        value: "150"
       - key: RUN_CALL_LIMIT
-        value: "12"
+        value: "6"
       - key: DELIVERY_CALL_LIMIT
         value: "4"
+      - key: DAILY_EXAMPLE_LIMIT
+        value: "150"
