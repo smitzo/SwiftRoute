@@ -1,3 +1,5 @@
+from typing import Literal
+
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import select
@@ -19,6 +21,11 @@ class WindowChoice(BaseModel):
         if self.end_minute <= self.start_minute:
             raise ValueError("Window must finish after it starts.")
         return self
+
+
+class WindowDecision(BaseModel):
+    action: Literal["accept", "decline", "follow_up"]
+    reason: str = Field(default="", max_length=400)
 
 
 def within_shift(start, end, driver):
@@ -85,6 +92,43 @@ def choose_window(payload: WindowChoice, delivery: CustomerDelivery, session: Se
             delivery_id=delivery.id,
             kind="window_requested",
             payload={"request_id": request.id, **payload.model_dump()},
+        )
+    )
+    session.commit()
+    return delivery_view(session, delivery)
+
+
+@router.post("/operations/deliveries/{delivery_id}/windows/{request_id}")
+def decide_window(
+    delivery_id: str, request_id: str, payload: WindowDecision, run: StaffRun, session: SessionDep
+):
+    delivery = staff_delivery(delivery_id, run, session)
+    request = session.scalar(
+        select(WindowRequest)
+        .where(WindowRequest.id == request_id, WindowRequest.delivery_id == delivery.id)
+        .with_for_update()
+    )
+    if request is None:
+        raise HTTPException(404, "Window request not found.")
+    if request.state != "pending" or delivery.status == "delivered":
+        raise HTTPException(409, "This request can no longer be decided.")
+    if payload.action == "accept":
+        driver = session.get(Driver, delivery.driver_id)
+        if not within_shift(request.start_minute, request.end_minute, driver):
+            raise HTTPException(422, "The requested window is outside this driver shift.")
+        delivery.accepted_start = request.start_minute
+        delivery.accepted_end = request.end_minute
+        delivery.offered_windows = []
+        delivery.clarification = None
+        request.state = "accepted"
+    else:
+        request.state = "declined" if payload.action == "decline" else "follow_up"
+    session.add(
+        CaseEvent(
+            run_id=run.id,
+            delivery_id=delivery.id,
+            kind="window_decided",
+            payload={"request_id": request.id, "action": payload.action, "reason": payload.reason},
         )
     )
     session.commit()
