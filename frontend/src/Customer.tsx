@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, Clock3, MapPin, RefreshCw, Send } from 'lucide-react';
 import Brand from './components/Brand';
+import { CustomerWindows } from './components/WindowChoices';
 import { api, errorText, sourceTime, windowLabel } from './api';
 import { newDraft, readLocal, writeLocal } from './storage';
 import type { Draft } from './storage';
@@ -40,6 +41,7 @@ export default function Customer({ token }: { token: string }) {
           <div className="detail-line"><MapPin size={19} /><div><small>Delivery address</small><strong>{delivery.address}</strong><span>{delivery.neighborhood}, {delivery.driver.city}</span></div></div>
           {delivery.driver_note && <div className="confirmed-note"><span className="eyebrow">CONFIRMED INSTRUCTIONS</span><p>{delivery.driver_note}</p></div>}
         </section>
+        {delivery.status !== 'delivered' && <CustomerWindows delivery={delivery} token={token} onChanged={refresh} onOther={() => { document.getElementById('reply')?.focus(); document.getElementById('reply')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'center' }); }} />}
         {delivery.status !== 'delivered' && <section className="panel reply-panel"><h2>Tell us what we should know</h2><p className="muted">When you’re available, which entrance to use, or who can receive it. Write naturally.</p>
           <form onSubmit={submit}><label htmlFor="reply">Your message</label><textarea id="reply" rows={5} maxLength={2000} required disabled={busy} value={draft.text} onChange={e => edit(e.target.value)} placeholder="I’m in meetings until 3. After 6 works better. Use the east gate…" />
             <div className="field-meta"><span>Draft saved on this device</span><span>{draft.text.length}/2000</span></div>
