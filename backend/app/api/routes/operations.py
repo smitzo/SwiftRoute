@@ -2,7 +2,7 @@ from typing import Literal
 
 from fastapi import APIRouter
 from pydantic import BaseModel, Field, field_validator
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from backend.app.api.auth import StaffRun, staff_delivery
 from backend.app.api.dependencies import SessionDep
@@ -30,14 +30,28 @@ class CompletionInput(BaseModel):
         return value
 
 
+def run_drivers(session, run_id):
+    """Drivers in a stable order: the one with the main demo delivery (lowest reference) first."""
+    first_reference = (
+        select(func.min(Delivery.reference))
+        .where(Delivery.driver_id == Driver.id)
+        .scalar_subquery()
+    )
+    return session.scalars(
+        select(Driver).where(Driver.run_id == run_id).order_by(first_reference)
+    ).all()
+
+
 @router.get("/stops")
 def stops(run: StaffRun, session: SessionDep):
-    driver = session.scalar(select(Driver).where(Driver.run_id == run.id))
-    deliveries = session.scalars(
-        select(Delivery)
-        .where(Delivery.run_id == run.id)
-        .order_by(Delivery.position, Delivery.reference)
-    ).all()
+    drivers = run_drivers(session, run.id)
+    driver = drivers[0]
+    rank = {d.id: i for i, d in enumerate(drivers)}
+    # Each driver's route in that driver's order, the main route first.
+    deliveries = sorted(
+        session.scalars(select(Delivery).where(Delivery.run_id == run.id)).all(),
+        key=lambda d: (rank.get(d.driver_id, len(rank)), d.position, d.reference),
+    )
     rows = []
     for d in deliveries:
         current = stage(session, d)
@@ -59,6 +73,18 @@ def stops(run: StaffRun, session: SessionDep):
             "shift_start": driver.shift_start,
             "shift_end": driver.shift_end,
         },
+        # Staff re-share driver links like customer links; customers never receive these.
+        "drivers": [
+            {
+                "id": d.id,
+                "name": d.name,
+                "city": d.city,
+                "shift_start": d.shift_start,
+                "shift_end": d.shift_end,
+                "token": d.access_token,
+            }
+            for d in drivers
+        ],
         "stops": [d for d in rows if d["status"] != "delivered"],
         "completed": [d for d in rows if d["status"] == "delivered"],
     }
@@ -66,8 +92,11 @@ def stops(run: StaffRun, session: SessionDep):
 
 @router.post("/order")
 def reorder_stops(payload: OrderInput, run: StaffRun, session: SessionDep):
-    driver = session.scalar(select(Driver).where(Driver.run_id == run.id))
-    reorder(session, run.id, driver.id, payload.action, payload.delivery_id, "staff")
+    target = payload.delivery_id and session.scalar(
+        select(Delivery).where(Delivery.id == payload.delivery_id, Delivery.run_id == run.id)
+    )
+    driver_id = target.driver_id if target else run_drivers(session, run.id)[0].id
+    reorder(session, run.id, driver_id, payload.action, payload.delivery_id, "staff")
     return stops(run, session)
 
 
