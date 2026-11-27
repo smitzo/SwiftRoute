@@ -16,7 +16,15 @@ def create_demo(session: Session) -> dict:
     )
     session.add(run)
     session.flush()
-    driver = Driver(run_id=run.id, name="Ravi Patil", city="Pune", shift_start=540, shift_end=1080)
+    driver_token = secrets.token_urlsafe(32)
+    driver = Driver(
+        run_id=run.id,
+        name="Ravi Patil",
+        city="Pune",
+        shift_start=540,
+        shift_end=1080,
+        access_token=driver_token,
+    )
     session.add(driver)
     session.flush()
     rows = [
@@ -51,4 +59,9 @@ def create_demo(session: Session) -> dict:
         links.append({"delivery_id": delivery.id, "reference": reference, "token": token})
     session.add(CaseEvent(run_id=run.id, kind="example_created", payload={"synthetic": True}))
     session.commit()
-    return {"run_id": run.id, "staff_token": staff_token, "customer_links": links}
+    return {
+        "run_id": run.id,
+        "staff_token": staff_token,
+        "driver_token": driver_token,
+        "customer_links": links,
+    }

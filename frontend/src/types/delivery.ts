@@ -67,6 +67,7 @@ export type Case = {
   customer_token: string;
 };
 export type Stops = {
+  driver_token?: string | null;
   service_date: string;
   timezone: string;
   driver: Driver;
@@ -84,4 +85,23 @@ export type CaseEvent = {
   kind: string;
   payload: Record<string, unknown>;
   created_at: string;
+};
+export type DriverStop = {
+  id: string;
+  reference: string;
+  customer_name: string;
+  address: string;
+  neighborhood: string;
+  accepted_start: number | null;
+  accepted_end: number | null;
+  driver_note: string;
+  status: string;
+  position: number;
+};
+export type DriverRoute = {
+  service_date: string;
+  timezone: string;
+  driver: Driver;
+  stops: DriverStop[];
+  completed: DriverStop[];
 };

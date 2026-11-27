@@ -45,6 +45,8 @@ class Driver(Base):
     city: Mapped[str] = mapped_column(String(80))
     shift_start: Mapped[int] = mapped_column(Integer)
     shift_end: Mapped[int] = mapped_column(Integer)
+    # Kept retrievable (like customer links) so staff can re-share the driver's link.
+    access_token: Mapped[str | None] = mapped_column(String(80), unique=True, nullable=True)
 
 
 class Delivery(Base):

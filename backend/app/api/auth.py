@@ -6,7 +6,7 @@ from sqlalchemy import select
 
 from backend.app.api.dependencies import SessionDep
 from backend.app.core.tokens import token_hash
-from backend.app.db.models import Delivery, Run
+from backend.app.db.models import Delivery, Driver, Run
 
 bearer = HTTPBearer(auto_error=False)
 Credentials = Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)]
@@ -36,7 +36,15 @@ def customer_delivery(credentials: Credentials, session: SessionDep) -> Delivery
     return delivery
 
 
+def driver_access(credentials: Credentials, session: SessionDep) -> Driver:
+    driver = session.scalar(select(Driver).where(Driver.access_token == require_token(credentials)))
+    if driver is None:
+        raise HTTPException(401, "This driver link is invalid.")
+    return driver
+
+
 StaffRun = Annotated[Run, Depends(staff_run)]
+DriverAccess = Annotated[Driver, Depends(driver_access)]
 CustomerDelivery = Annotated[Delivery, Depends(customer_delivery)]
 
 

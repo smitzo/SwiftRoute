@@ -53,6 +53,8 @@ export const windowLabel = (start: number | null, end: number | null) =>
   start === null ? 'Unscheduled' : `${clock(start)}${end === null ? ' onward' : '–' + clock(end)}`;
 export const errorText = (error: unknown) =>
   error instanceof Error ? error.message : 'Please try again.';
+export const driverLink = (token: string) =>
+  `${window.location.origin}/driver#${encodeURIComponent(token)}`;
 export const customerLink = (token: string) =>
   `${window.location.origin}/customer#${encodeURIComponent(token)}`;
 export const sourceTime = (time: string) =>

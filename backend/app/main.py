@@ -8,6 +8,7 @@ from fastapi.staticfiles import StaticFiles
 
 from backend.app.ai.client import OpenAIInterpreter
 from backend.app.api.routes.context import router as access_router
+from backend.app.api.routes.driver import router as driver_router
 from backend.app.api.routes.examples import router as demo_router
 from backend.app.api.routes.intake import router as intake_router
 from backend.app.api.routes.operations import router as operations_router
@@ -42,6 +43,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(operations_router)
     app.include_router(windows_router)
     app.include_router(review_router)
+    app.include_router(driver_router)
 
     @app.middleware("http")
     async def response_headers(request, call_next):
@@ -51,7 +53,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         response.headers["X-Frame-Options"] = "DENY"
         if request.url.path.startswith(("/api/", "/health")):
             response.headers["Cache-Control"] = "no-store"
-        elif request.url.path in {"/", "/customer", "/operations", "/sw.js"}:
+        elif request.url.path in {"/", "/customer", "/operations", "/driver", "/sw.js"}:
             response.headers["Cache-Control"] = "no-cache"
         return response
 
@@ -71,6 +73,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
         @app.get("/operations", include_in_schema=False)
         @app.get("/customer", include_in_schema=False)
+        @app.get("/driver", include_in_schema=False)
         def frontend_page():
             return FileResponse(frontend / "index.html")
 
