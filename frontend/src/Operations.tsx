@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { CalendarDays, ClipboardList, RefreshCw, Truck } from 'lucide-react';
 import Brand from './components/Brand';
 import Empty from './components/Empty';
+import CasePanel from './CasePanel';
 import { api, errorText, windowLabel } from './api';
 import type { Health, Stops } from './types';
 
@@ -18,6 +19,7 @@ export default function Operations({ token }: { token: string }) {
     finally { setBusy(false); }
   }, [token]);
   useEffect(() => { void refresh(); void api<Health>('/health').then(setHealth).catch(() => {}); }, [refresh]);
+  useEffect(() => { const timer = setInterval(() => { if (navigator.onLine && !document.hidden) void refresh(); }, 10000); return () => clearInterval(timer); }, [refresh]);
   const all = [...(data?.stops || []), ...(data?.completed || [])];
   const delivery = all.find(d => d.id === selected);
   return <div className="app-layout">
@@ -32,7 +34,7 @@ export default function Operations({ token }: { token: string }) {
       {!data && !error && <div className="loading" role="status">Opening the shared delivery records…</div>}
       {data && <><label className="mobile-picker">Delivery<select value={selected} onChange={e => setSelected(e.target.value)}>{all.map(d => <option key={d.id} value={d.id}>{d.reference} · {d.customer_name}</option>)}</select></label>
       <div className="desk-grid"><section className="stop-panel"><div className="panel-heading"><h2>Today’s stops</h2><span className="counter">{all.length}</span></div><div className="stop-list">{all.map((d, i) => <button className={`stop-row ${selected === d.id ? 'selected' : ''}`} key={d.id} onClick={() => setSelected(d.id)} aria-current={selected === d.id ? 'true' : undefined}><span className="stop-number">{String(i + 1).padStart(2, '0')}</span><span className="stop-info"><span className="stop-row-top"><strong>{d.reference}</strong><span className="stop-time">{windowLabel(d.accepted_start, d.accepted_end)}</span></span><span>{d.customer_name}</span><small>{d.neighborhood}</small>{d.pending && <span className="badge badge-pending">Needs review</span>}</span></button>)}</div></section>
-      <section className="case-area">{delivery ? <div className="panel"><div className="panel-heading"><div><span className="eyebrow">SELECTED DELIVERY</span><h2>{delivery.reference} · {delivery.customer_name}</h2></div><span className="badge">{delivery.status === 'delivered' ? 'Delivered' : 'Out for delivery'}</span></div><div className="case-summary"><p>{delivery.address}</p><strong>{windowLabel(delivery.accepted_start, delivery.accepted_end)}</strong></div><Empty title="A shared record for this stop">Replies, quoted proposals and accepted instructions belong together.</Empty></div> : <Empty title="Choose a delivery" />}</section></div></>}
+      <section className="case-area">{delivery ? <CasePanel key={selected} token={token} deliveryId={selected} onChanged={refresh} /> : <Empty title="Choose a delivery" />}</section></div></>}
     </main>
   </div>;
 }
