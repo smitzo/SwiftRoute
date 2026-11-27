@@ -24,7 +24,14 @@ export type Fact = {
   state: string;
   origin: string;
 };
-export type Driver = { name: string; city: string; shift_start: number; shift_end: number };
+export type Driver = {
+  id?: string;
+  name: string;
+  city: string;
+  shift_start: number;
+  shift_end: number;
+};
+export type DriverLink = Driver & { id: string; token: string };
 export type Window = { start_minute: number; end_minute: number };
 export type WindowRequest = Window & { id: string; state: string };
 export type Delivery = {
@@ -73,6 +80,7 @@ export type Case = {
 export type Stops = {
   driver_token?: string | null;
   staff_name?: string | null;
+  drivers?: DriverLink[];
   service_date: string;
   timezone: string;
   driver: Driver;

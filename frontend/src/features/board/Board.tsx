@@ -8,15 +8,8 @@ const initials = (name: string) =>
     .map((p) => p[0])
     .join('');
 
-export function DeliveryCard({
-  delivery: d,
-  driver,
-  onOpen,
-}: {
-  delivery: Delivery;
-  driver: string;
-  onOpen: () => void;
-}) {
+export function DeliveryCard({ delivery: d, onOpen }: { delivery: Delivery; onOpen: () => void }) {
+  const driver = d.driver.name;
   const lines = d.note_lines?.length ?? 0;
   return (
     <button className="card" onClick={onOpen}>
@@ -28,7 +21,7 @@ export function DeliveryCard({
       </span>
       <strong>{d.customer_name}</strong>
       <span className="card-place">
-        {d.address}, {d.neighborhood}
+        {d.address}, {d.neighborhood} · {d.driver.city}
       </span>
       {tagsOf(d).length > 0 && (
         <span className="tags">
@@ -52,11 +45,9 @@ export function DeliveryCard({
 /** Deliveries as cards in stage columns, like a kanban view. */
 export default function Board({
   deliveries,
-  driver,
   onOpen,
 }: {
   deliveries: Delivery[];
-  driver: string;
   onOpen: (id: string) => void;
 }) {
   return (
@@ -74,7 +65,7 @@ export default function Board({
               <span>{items.length}</span>
             </h2>
             {items.map((d) => (
-              <DeliveryCard key={d.id} delivery={d} driver={driver} onOpen={() => onOpen(d.id)} />
+              <DeliveryCard key={d.id} delivery={d} onOpen={() => onOpen(d.id)} />
             ))}
           </section>
         );
