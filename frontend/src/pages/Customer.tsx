@@ -1,6 +1,6 @@
 import ConnectionStatus from '../components/ConnectionStatus';
 import { useCallback, useEffect, useState } from 'react';
-import { CheckCircle2, Clock3, MapPin, RefreshCw, Send } from 'lucide-react';
+import { CheckCircle2, Send } from 'lucide-react';
 import Brand from '../components/Brand';
 import { CustomerWindows } from '../features/windows/WindowChoices';
 import { api, errorText, sourceTime, windowLabel } from '../lib/api';
@@ -69,11 +69,12 @@ export default function Customer({ token }: { token: string }) {
       setBusy(false);
     }
   }
+  const isToday = delivery?.service_date === new Date().toLocaleDateString('en-CA');
   return (
     <div className="customer-page">
       <header className="customer-header">
         <Brand />
-        <span className="badge">Fictional delivery</span>
+        <span className="chip chip-plain">Fictional delivery</span>
       </header>
       <main className="customer-main">
         <ConnectionStatus
@@ -84,67 +85,42 @@ export default function Customer({ token }: { token: string }) {
         />
         {error && (
           <div role="alert" className="notice notice-error">
-            {error}{' '}
-            <button className="text-button" onClick={() => void refresh()}>
-              Refresh
-            </button>
+            <div>
+              {error}{' '}
+              <button className="text-button" onClick={() => void refresh()}>
+                Try again
+              </button>
+            </div>
           </div>
         )}
         {!delivery && !error && <div className="loading">Opening your delivery…</div>}
         {delivery && (
           <>
-            <div className="customer-intro">
-              <span className="eyebrow">DELIVERY {delivery.reference}</span>
-              <h1>Hello, {delivery.customer_name.split(' ')[0]}.</h1>
-              <p>Can’t take a call? Leave your delivery instructions here.</p>
-            </div>
-            <section className="panel customer-delivery">
-              <div className="delivery-status">
-                <span
-                  className={`badge ${delivery.status === 'delivered' ? 'badge-success' : 'badge-blue'}`}
-                >
-                  {delivery.status === 'delivered' ? 'Delivered' : 'Out for delivery'}
-                </span>
-                <button
-                  className="icon-button"
-                  title="Refresh delivery"
-                  aria-label="Refresh delivery"
-                  onClick={() => void refresh()}
-                >
-                  <RefreshCw size={16} />
-                </button>
-              </div>
-              <div className="detail-line">
-                <Clock3 size={19} />
-                <div>
-                  <small>Current delivery window · {delivery.timezone}</small>
-                  <strong>{windowLabel(delivery.accepted_start, delivery.accepted_end)}</strong>
-                  <span>
-                    {new Date(delivery.service_date + 'T12:00:00').toLocaleDateString(undefined, {
-                      day: 'numeric',
-                      month: 'long',
-                    })}{' '}
-                    · a planned window, subject to staff confirmation of changes
+            <section className="slip" aria-label="Your delivery">
+              <span className="label">
+                SwiftRoute · <span className="num">{delivery.reference}</span>
+              </span>
+              {delivery.status === 'delivered' ? (
+                <strong>Your parcel has been delivered.</strong>
+              ) : (
+                <strong>
+                  Your parcel arrives {isToday ? 'today' : 'on ' + delivery.service_date},{' '}
+                  <span className="num">
+                    {windowLabel(delivery.accepted_start, delivery.accepted_end)}
                   </span>
-                </div>
-              </div>
-              <div className="detail-line">
-                <MapPin size={19} />
-                <div>
-                  <small>Delivery address</small>
-                  <strong>{delivery.address}</strong>
-                  <span>
-                    {delivery.neighborhood}, {delivery.driver.city}
-                  </span>
-                </div>
-              </div>
+                </strong>
+              )}
+              <span className="muted">
+                {delivery.address} · {delivery.neighborhood}
+              </span>
               {delivery.driver_note && (
-                <div className="confirmed-note">
-                  <span className="eyebrow">CONFIRMED INSTRUCTIONS</span>
+                <div className="slip-note">
+                  <span className="label">The driver has these instructions</span>
                   <p>{delivery.driver_note}</p>
                 </div>
               )}
             </section>
+
             {delivery.status !== 'delivered' && (
               <fieldset className="unboxed" disabled={!readyToWrite}>
                 <CustomerWindows
@@ -163,74 +139,73 @@ export default function Customer({ token }: { token: string }) {
                 />
               </fieldset>
             )}
+
             {delivery.status !== 'delivered' && (
-              <section className="panel reply-panel">
-                <h2>Tell us what we should know</h2>
-                <p className="muted">
-                  When you’re available, which entrance to use, or who can receive it. Write
-                  naturally.
-                </p>
-                <form onSubmit={submit}>
-                  <label htmlFor="reply">Your message</label>
-                  <textarea
-                    id="reply"
-                    rows={5}
-                    maxLength={10000}
-                    required
-                    disabled={busy}
-                    value={draft.text}
-                    onChange={(e) => edit(e.target.value)}
-                    placeholder="I’m in meetings until 3. After 6 works better. Use the east gate…"
-                  />
-                  <div className="field-meta">
-                    <span>Draft saved on this device</span>
-                    <span>{draft.text.length}/2000</span>
-                  </div>
-                  {saved && (
-                    <div className="notice notice-success" role="status">
-                      <CheckCircle2 size={18} /> Reply saved. Staff will review your request. Your
-                      delivery window has not changed.
-                    </div>
-                  )}
-                  <button
-                    className="btn btn-primary"
-                    type="submit"
-                    disabled={busy || !draft.text.trim() || !readyToWrite}
-                  >
-                    <Send size={16} />
-                    {busy ? 'Saving your reply…' : 'Send reply'}
-                  </button>
-                </form>
-                <p className="fine-print">
-                  A request becomes an instruction after staff confirm it. This page does not place
-                  phone calls.
-                </p>
-              </section>
-            )}
-            {messages.length > 0 && (
-              <section className="panel">
-                <div className="panel-heading">
-                  <h2>Your messages</h2>
-                  <span className="counter">{messages.length}</span>
+              <form className="reply" onSubmit={submit}>
+                <h1>Anything the driver should know?</h1>
+                <label htmlFor="reply" className="muted">
+                  Write it the way you would text it: when you are free, which gate, who can receive
+                  it.
+                </label>
+                <textarea
+                  id="reply"
+                  rows={5}
+                  maxLength={2000}
+                  required
+                  disabled={busy}
+                  value={draft.text}
+                  onChange={(e) => edit(e.target.value)}
+                  placeholder="In meetings until 11. Use the side gate. My neighbour in 4B can take it."
+                />
+                <div className="field-meta">
+                  <span>Saved on this phone until you send it</span>
+                  <span className="num">{draft.text.length} / 2000</span>
                 </div>
-                <div className="thread">
+                {saved && (
+                  <div className="notice notice-success" role="status">
+                    <CheckCircle2 size={16} />
+                    <div>
+                      Sent. The team will check it. Your delivery time stays the same unless they
+                      confirm a change.
+                    </div>
+                  </div>
+                )}
+                <button
+                  className="btn btn-primary btn-large"
+                  type="submit"
+                  disabled={busy || !draft.text.trim() || !readyToWrite}
+                >
+                  <Send size={16} />
+                  {busy ? 'Sending…' : 'Send to the delivery team'}
+                </button>
+                <p className="fine-print">
+                  Nothing changes until the team confirms it. This page never places a call.
+                </p>
+              </form>
+            )}
+
+            {messages.length > 0 && (
+              <section className="sent" aria-labelledby="sent-heading">
+                <h2 id="sent-heading" className="label">
+                  What you sent · {messages.length}
+                </h2>
+                <ol>
                   {messages.map((message) => (
-                    <article className="message" key={message.id}>
-                      <div className="message-meta">
-                        <strong>{message.source === 'customer' ? 'You' : 'Added by staff'}</strong>
+                    <li key={message.id}>
+                      <div className="sent-meta">
+                        <span>{message.source === 'customer' ? 'You' : 'Added by the team'}</span>
                         <time dateTime={message.received_at}>
                           {sourceTime(message.received_at)}
                         </time>
                       </div>
                       <p>{message.text}</p>
-                      <small>Received · shared with the delivery team</small>
-                    </article>
+                    </li>
                   ))}
-                </div>
+                </ol>
               </section>
             )}
             <footer className="customer-footer">
-              SwiftRoute · Synthetic example only. Please do not enter personal information.
+              SwiftRoute demo with fictional deliveries. Please don’t enter personal details.
             </footer>
           </>
         )}
