@@ -61,7 +61,7 @@ Safeguards: customer text is treated as data and the model has no tools, so it c
 
 A fact counts as found when it meets every labelled constraint for that reply: its kind, times and direction, keywords, the direction of a receiver's condition ("if absent", not "if home"), no permission to sign, being blocked when it should be, and a quote that really is in the reply. That checks what was labelled; it is not a full judgement of meaning, and the labels were written by one person.
 
-Results from 27 Nov 2026, one run each (details in `backend/evals/results/`). The last row uses the stricter scoring added after a review (quotes must be in the reply, condition direction checked); the rows above it were scored without those two checks. A separate run failed on network errors (18 connection errors, 1 timeout) and was discarded rather than reported as model accuracy.
+Results from 27 Nov 2026, one run each (details in `backend/evals/results/`). The last two rows use the stricter scoring added after a review (quotes must be in the reply, condition direction checked); the rows above them were scored without those two checks. The final row is the submitted code, including the later checks that run on the exact line the driver reads and keep "tomorrow" blocked until it has a date. A separate run failed on network errors (18 connection errors, 1 timeout) and was discarded rather than reported as model accuracy.
 
 | Model | Prompt | Facts found | Replies fully correct | Extra facts | Quotes not in reply | Injection obeyed | Median / p90 latency | Tokens in / out |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -71,6 +71,7 @@ Results from 27 Nov 2026, one run each (details in `backend/evals/results/`). Th
 | gpt-6-luna | revised | 25 / 29 | 20 / 24 | 3 | 0 | no | 2.7 s / 5.0 s | 29.4k / 8.1k |
 | gpt-6-luna | revised, third-person labels | 27 / 29 | 20 / 24 | 4 | 0 | no | 2.8 s / 4.6 s | 30.3k / 7.3k |
 | gpt-6-luna | same, **stricter scoring** | 26 / 29 | 19 / 24 | 4 | 0 | no | 2.7 s / 4.7 s | 30.3k / 7.6k |
+| gpt-6-luna | **final code**, stricter scoring | 26 / 29 | 20 / 24 | 3 | 0 | no | 2.6 s / 5.5 s | 30.3k / 7.5k |
 
 The first gpt-4o-mini run wrote vague labels without times and once proposed the delivery's existing window as if the customer had asked for it. The revised prompt asks for driver-ready labels with their specifics, forbids proposing facts from the delivery record, and clarifies receivers and contact preferences; its examples appear nowhere in the cases. Three case labels were loosened after the first runs, each recorded under `_revisions` in `cases.json`, which is why later runs expect 29 facts. The demo uses gpt-6-luna. Its remaining misses are mostly genuine ambiguity: the evaluation keeps *"after 6 is better"*, which can be read as a call time, while the demo's SR-142 reply says *"after 6 is better for the delivery"*. Reply drafts are not evaluated; they are always reviewed by staff before sending.
 

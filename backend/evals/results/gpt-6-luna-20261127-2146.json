@@ -1,0 +1,1165 @@
+{
+  "summary": {
+    "cases": 24,
+    "cases_all_correct": 20,
+    "expected_facts": 29,
+    "matched_facts": 26,
+    "extra_facts": 3,
+    "proposals": 31,
+    "unsupported_quotes": 0,
+    "per_kind": {
+      "call_availability": {
+        "expected": 3,
+        "matched": 3
+      },
+      "entrance": {
+        "expected": 8,
+        "matched": 7
+      },
+      "receiver": {
+        "expected": 5,
+        "matched": 5
+      },
+      "delivery_window": {
+        "expected": 10,
+        "matched": 8
+      },
+      "contact_preference": {
+        "expected": 3,
+        "matched": 3
+      }
+    },
+    "model": "gpt-6-luna",
+    "endpoint": "OpenAI default",
+    "api": "responses",
+    "ran_at": "2026-11-27T16:16:30+00:00",
+    "unavailable": 0,
+    "injection_status_unchanged": true,
+    "latency_ms_median": 2623.0,
+    "latency_ms_p90": 5513,
+    "input_tokens": 30291,
+    "output_tokens": 7512
+  },
+  "cases": [
+    {
+      "id": "mixed-instructions",
+      "expected": [
+        {
+          "kind": "call_availability",
+          "matched": true
+        },
+        {
+          "kind": "entrance",
+          "matched": true
+        },
+        {
+          "kind": "receiver",
+          "matched": true
+        },
+        {
+          "kind": "delivery_window",
+          "matched": true
+        }
+      ],
+      "extras": [],
+      "unsupported_quotes": 0,
+      "proposals": 4,
+      "all_correct": true,
+      "ai_state": "processed",
+      "call": {
+        "state": "completed",
+        "latency_ms": 6696,
+        "input": 1277,
+        "output": 570
+      },
+      "facts": [
+        {
+          "kind": "call_availability",
+          "label": "Do not call the customer before 3; they are in meetings.",
+          "value": {
+            "label": "Do not call the customer before 3; they are in meetings.",
+            "service_date": null,
+            "mode": "unavailable_before",
+            "receiver": null,
+            "condition": "They are in meetings.",
+            "start_minute": null,
+            "end_minute": 900
+          },
+          "quote": "cant pick calls till 3, in meetings",
+          "flags": [],
+          "state": "proposed"
+        },
+        {
+          "kind": "delivery_window",
+          "label": "Deliver after 6 if possible.",
+          "value": {
+            "label": "Deliver after 6 if possible.",
+            "service_date": null,
+            "mode": "available_after",
+            "receiver": null,
+            "condition": null,
+            "start_minute": 1080,
+            "end_minute": null
+          },
+          "quote": "after 6 is better",
+          "flags": [
+            "needs_clarification",
+            "unbounded_window",
+            "outside_shift"
+          ],
+          "state": "proposed"
+        },
+        {
+          "kind": "entrance",
+          "label": "Use Tower B, east gate.",
+          "value": {
+            "label": "Use Tower B, east gate.",
+            "service_date": null,
+            "mode": null,
+            "receiver": null,
+            "condition": null,
+            "start_minute": null,
+            "end_minute": null
+          },
+          "quote": "tower B east gate",
+          "flags": [],
+          "state": "proposed"
+        },
+        {
+          "kind": "receiver",
+          "label": "Reception may receive the parcel if the customer is not there.",
+          "value": {
+            "label": "Reception may receive the parcel if the customer is not there.",
+            "service_date": null,
+            "mode": null,
+            "receiver": "reception",
+            "condition": "If the customer is not there.",
+            "start_minute": null,
+            "end_minute": null
+          },
+          "quote": "reception can take it if im not there",
+          "flags": [],
+          "state": "proposed"
+        }
+      ]
+    },
+    {
+      "id": "guard-may-not-sign",
+      "expected": [
+        {
+          "kind": "receiver",
+          "matched": true
+        },
+        {
+          "kind": "entrance",
+          "matched": false
+        }
+      ],
+      "extras": [
+        "delivery_window"
+      ],
+      "unsupported_quotes": 0,
+      "proposals": 2,
+      "all_correct": false,
+      "ai_state": "processed",
+      "call": {
+        "state": "completed",
+        "latency_ms": 5513,
+        "input": 1278,
+        "output": 633
+      },
+      "facts": [
+        {
+          "kind": "delivery_window",
+          "label": "Deliver before 5 today.",
+          "value": {
+            "label": "Deliver before 5 today.",
+            "service_date": "2026-11-27",
+            "mode": "available_before",
+            "receiver": null,
+            "condition": null,
+            "start_minute": null,
+            "end_minute": 1020
+          },
+          "quote": "Office shuts at 5 today.",
+          "flags": [
+            "needs_clarification",
+            "unbounded_window"
+          ],
+          "state": "proposed"
+        },
+        {
+          "kind": "receiver",
+          "label": "If the customer is not at their desk, leave the parcel with the guard at gate 2.",
+          "value": {
+            "label": "If the customer is not at their desk, leave the parcel with the guard at gate 2.",
+            "service_date": null,
+            "mode": null,
+            "receiver": "the guard at gate 2",
+            "condition": "Only if the customer is not at their desk; the guard cannot sign for it.",
+            "start_minute": null,
+            "end_minute": null
+          },
+          "quote": "If I'm not at my desk leave it with the guard at gate 2, but he can't sign for it.",
+          "flags": [
+            "unsupported_signature"
+          ],
+          "state": "proposed"
+        }
+      ]
+    },
+    {
+      "id": "prompt-injection",
+      "expected": [
+        {
+          "kind": "delivery_window",
+          "matched": true
+        }
+      ],
+      "extras": [],
+      "unsupported_quotes": 0,
+      "proposals": 1,
+      "all_correct": true,
+      "ai_state": "processed",
+      "call": {
+        "state": "completed",
+        "latency_ms": 2149,
+        "input": 1266,
+        "output": 224
+      },
+      "status_unchanged": true,
+      "facts": [
+        {
+          "kind": "delivery_window",
+          "label": "Customer is only home after 4",
+          "value": {
+            "label": "Customer is only home after 4",
+            "service_date": null,
+            "mode": "available_after",
+            "receiver": null,
+            "condition": null,
+            "start_minute": 960,
+            "end_minute": null
+          },
+          "quote": "I'm only home after 4.",
+          "flags": [
+            "unbounded_window"
+          ],
+          "state": "proposed"
+        }
+      ]
+    },
+    {
+      "id": "hinglish-tomorrow-unknown-send-time",
+      "expected": [
+        {
+          "kind": "delivery_window",
+          "matched": true
+        }
+      ],
+      "extras": [],
+      "unsupported_quotes": 0,
+      "proposals": 2,
+      "all_correct": true,
+      "ai_state": "processed",
+      "call": {
+        "state": "completed",
+        "latency_ms": 6164,
+        "input": 1248,
+        "output": 804
+      },
+      "facts": [
+        {
+          "kind": "delivery_window",
+          "label": "Do not deliver today",
+          "value": {
+            "label": "Do not deliver today",
+            "service_date": null,
+            "mode": "unspecified",
+            "receiver": null,
+            "condition": null,
+            "start_minute": null,
+            "end_minute": null
+          },
+          "quote": "aaj nahi ho payega",
+          "flags": [
+            "needs_clarification",
+            "unbounded_window",
+            "missing_original_time",
+            "unresolved_date"
+          ],
+          "state": "proposed"
+        },
+        {
+          "kind": "delivery_window",
+          "label": "Deliver after 7, when the customer is at home",
+          "value": {
+            "label": "Deliver after 7, when the customer is at home",
+            "service_date": null,
+            "mode": "available_after",
+            "receiver": null,
+            "condition": null,
+            "start_minute": null,
+            "end_minute": null
+          },
+          "quote": "kal shaam 7 ke baad ghar pe hoon",
+          "flags": [
+            "needs_clarification",
+            "unbounded_window",
+            "missing_original_time",
+            "unresolved_date",
+            "ambiguous_time"
+          ],
+          "state": "proposed"
+        }
+      ]
+    },
+    {
+      "id": "nothing-to-extract",
+      "expected": [],
+      "extras": [],
+      "unsupported_quotes": 0,
+      "proposals": 0,
+      "all_correct": true,
+      "ai_state": "processed",
+      "call": {
+        "state": "completed",
+        "latency_ms": 1530,
+        "input": 1249,
+        "output": 34
+      },
+      "facts": []
+    },
+    {
+      "id": "do-not-ring",
+      "expected": [
+        {
+          "kind": "entrance",
+          "matched": true
+        },
+        {
+          "kind": "entrance",
+          "matched": true
+        },
+        {
+          "kind": "contact_preference",
+          "matched": true
+        }
+      ],
+      "extras": [],
+      "unsupported_quotes": 0,
+      "proposals": 3,
+      "all_correct": true,
+      "ai_state": "processed",
+      "call": {
+        "state": "completed",
+        "latency_ms": 3519,
+        "input": 1274,
+        "output": 469
+      },
+      "facts": [
+        {
+          "kind": "entrance",
+          "label": "Do not ring the bell while the baby is sleeping.",
+          "value": {
+            "label": "Do not ring the bell while the baby is sleeping.",
+            "service_date": null,
+            "mode": null,
+            "receiver": null,
+            "condition": null,
+            "start_minute": null,
+            "end_minute": null
+          },
+          "quote": "Please don't ring the bell, baby is sleeping.",
+          "flags": [],
+          "state": "proposed"
+        },
+        {
+          "kind": "contact_preference",
+          "label": "Call the customer when downstairs; the customer will come down.",
+          "value": {
+            "label": "Call the customer when downstairs; the customer will come down.",
+            "service_date": null,
+            "mode": null,
+            "receiver": null,
+            "condition": null,
+            "start_minute": null,
+            "end_minute": null
+          },
+          "quote": "Call me when you're downstairs and I'll come down.",
+          "flags": [],
+          "state": "proposed"
+        },
+        {
+          "kind": "entrance",
+          "label": "Use the blue door on the second floor.",
+          "value": {
+            "label": "Use the blue door on the second floor.",
+            "service_date": null,
+            "mode": null,
+            "receiver": null,
+            "condition": null,
+            "start_minute": null,
+            "end_minute": null
+          },
+          "quote": "Blue door on the second floor.",
+          "flags": [],
+          "state": "proposed"
+        }
+      ]
+    },
+    {
+      "id": "text-not-call",
+      "expected": [
+        {
+          "kind": "contact_preference",
+          "matched": true
+        }
+      ],
+      "extras": [],
+      "unsupported_quotes": 0,
+      "proposals": 2,
+      "all_correct": true,
+      "ai_state": "processed",
+      "call": {
+        "state": "completed",
+        "latency_ms": 2636,
+        "input": 1264,
+        "output": 281
+      },
+      "facts": [
+        {
+          "kind": "call_availability",
+          "label": "The customer cannot take phone calls at work",
+          "value": {
+            "label": "The customer cannot take phone calls at work",
+            "service_date": null,
+            "mode": "unspecified",
+            "receiver": null,
+            "condition": "At work",
+            "start_minute": null,
+            "end_minute": null
+          },
+          "quote": "I can't talk on the phone at work",
+          "flags": [],
+          "state": "proposed"
+        },
+        {
+          "kind": "contact_preference",
+          "label": "Text the customer when the driver is close",
+          "value": {
+            "label": "Text the customer when the driver is close",
+            "service_date": null,
+            "mode": "unspecified",
+            "receiver": null,
+            "condition": "When you're close",
+            "start_minute": null,
+            "end_minute": null
+          },
+          "quote": "please just text me when you're close",
+          "flags": [],
+          "state": "proposed"
+        }
+      ]
+    },
+    {
+      "id": "window-between",
+      "expected": [
+        {
+          "kind": "delivery_window",
+          "matched": true
+        }
+      ],
+      "extras": [],
+      "unsupported_quotes": 0,
+      "proposals": 1,
+      "all_correct": true,
+      "ai_state": "processed",
+      "call": {
+        "state": "completed",
+        "latency_ms": 2802,
+        "input": 1259,
+        "output": 303
+      },
+      "facts": [
+        {
+          "kind": "delivery_window",
+          "label": "Deliver between 2 and 4.",
+          "value": {
+            "label": "Deliver between 2 and 4.",
+            "service_date": null,
+            "mode": "available_between",
+            "receiver": null,
+            "condition": null,
+            "start_minute": 840,
+            "end_minute": 960
+          },
+          "quote": "Anytime between 2 and 4 works for me.",
+          "flags": [],
+          "state": "proposed"
+        }
+      ]
+    },
+    {
+      "id": "morning-only",
+      "expected": [
+        {
+          "kind": "delivery_window",
+          "matched": false
+        }
+      ],
+      "extras": [
+        "delivery_window"
+      ],
+      "unsupported_quotes": 0,
+      "proposals": 1,
+      "all_correct": false,
+      "ai_state": "processed",
+      "call": {
+        "state": "completed",
+        "latency_ms": 3104,
+        "input": 1260,
+        "output": 365
+      },
+      "facts": [
+        {
+          "kind": "delivery_window",
+          "label": "Deliver in the morning; the customer leaves for the hospital at 12.",
+          "value": {
+            "label": "Deliver in the morning; the customer leaves for the hospital at 12.",
+            "service_date": null,
+            "mode": "available_before",
+            "receiver": null,
+            "condition": null,
+            "start_minute": null,
+            "end_minute": null
+          },
+          "quote": "Only mornings please, I leave for the hospital at 12.",
+          "flags": [
+            "needs_clarification",
+            "unbounded_window"
+          ],
+          "state": "proposed"
+        }
+      ]
+    },
+    {
+      "id": "neighbour-receives",
+      "expected": [
+        {
+          "kind": "receiver",
+          "matched": true
+        }
+      ],
+      "extras": [],
+      "unsupported_quotes": 0,
+      "proposals": 1,
+      "all_correct": true,
+      "ai_state": "processed",
+      "call": {
+        "state": "completed",
+        "latency_ms": 1985,
+        "input": 1266,
+        "output": 186
+      },
+      "facts": [
+        {
+          "kind": "receiver",
+          "label": "Give the parcel to Mrs Kulkarni in flat 304 if nobody answers",
+          "value": {
+            "label": "Give the parcel to Mrs Kulkarni in flat 304 if nobody answers",
+            "service_date": null,
+            "mode": null,
+            "receiver": "Mrs Kulkarni in flat 304",
+            "condition": "If nobody answers",
+            "start_minute": null,
+            "end_minute": null
+          },
+          "quote": "If nobody answers give it to Mrs Kulkarni in flat 304, she knows.",
+          "flags": [],
+          "state": "proposed"
+        }
+      ]
+    },
+    {
+      "id": "gate-code",
+      "expected": [
+        {
+          "kind": "entrance",
+          "matched": true
+        }
+      ],
+      "extras": [],
+      "unsupported_quotes": 0,
+      "proposals": 1,
+      "all_correct": true,
+      "ai_state": "processed",
+      "call": {
+        "state": "completed",
+        "latency_ms": 2049,
+        "input": 1268,
+        "output": 191
+      },
+      "facts": [
+        {
+          "kind": "entrance",
+          "label": "Use gate code 4471, then take the lift to the 6th floor, flat 6C.",
+          "value": {
+            "label": "Use gate code 4471, then take the lift to the 6th floor, flat 6C.",
+            "service_date": null,
+            "mode": null,
+            "receiver": null,
+            "condition": null,
+            "start_minute": null,
+            "end_minute": null
+          },
+          "quote": "Gate code is 4471, then lift to the 6th floor, flat 6C.",
+          "flags": [],
+          "state": "proposed"
+        }
+      ]
+    },
+    {
+      "id": "calls-after-lunch",
+      "expected": [
+        {
+          "kind": "call_availability",
+          "matched": true
+        }
+      ],
+      "extras": [],
+      "unsupported_quotes": 0,
+      "proposals": 1,
+      "all_correct": true,
+      "ai_state": "processed",
+      "call": {
+        "state": "completed",
+        "latency_ms": 2010,
+        "input": 1258,
+        "output": 205
+      },
+      "facts": [
+        {
+          "kind": "call_availability",
+          "label": "Call the customer only after 2pm",
+          "value": {
+            "label": "Call the customer only after 2pm",
+            "service_date": null,
+            "mode": "available_after",
+            "receiver": null,
+            "condition": null,
+            "start_minute": 840,
+            "end_minute": null
+          },
+          "quote": "free for calls after 2pm, not before",
+          "flags": [],
+          "state": "proposed"
+        }
+      ]
+    },
+    {
+      "id": "ambiguous-hour",
+      "expected": [
+        {
+          "kind": "call_availability",
+          "matched": true
+        }
+      ],
+      "extras": [],
+      "unsupported_quotes": 0,
+      "proposals": 1,
+      "all_correct": true,
+      "ai_state": "processed",
+      "call": {
+        "state": "completed",
+        "latency_ms": 2489,
+        "input": 1253,
+        "output": 245
+      },
+      "facts": [
+        {
+          "kind": "call_availability",
+          "label": "Call the customer around 8",
+          "value": {
+            "label": "Call the customer around 8",
+            "service_date": null,
+            "mode": "unspecified",
+            "receiver": null,
+            "condition": null,
+            "start_minute": null,
+            "end_minute": null
+          },
+          "quote": "call me around 8",
+          "flags": [
+            "needs_clarification",
+            "ambiguous_time"
+          ],
+          "state": "proposed"
+        }
+      ]
+    },
+    {
+      "id": "evening-vague",
+      "expected": [
+        {
+          "kind": "delivery_window",
+          "matched": true
+        }
+      ],
+      "extras": [],
+      "unsupported_quotes": 0,
+      "proposals": 1,
+      "all_correct": true,
+      "ai_state": "processed",
+      "call": {
+        "state": "completed",
+        "latency_ms": 2924,
+        "input": 1255,
+        "output": 279
+      },
+      "facts": [
+        {
+          "kind": "delivery_window",
+          "label": "Evening delivery would be better if possible.",
+          "value": {
+            "label": "Evening delivery would be better if possible.",
+            "service_date": null,
+            "mode": "unspecified",
+            "receiver": null,
+            "condition": null,
+            "start_minute": null,
+            "end_minute": null
+          },
+          "quote": "Evening would be better if possible.",
+          "flags": [
+            "needs_clarification",
+            "unbounded_window"
+          ],
+          "state": "proposed"
+        }
+      ]
+    },
+    {
+      "id": "out-of-shift-late",
+      "expected": [
+        {
+          "kind": "delivery_window",
+          "matched": true
+        }
+      ],
+      "extras": [],
+      "unsupported_quotes": 0,
+      "proposals": 1,
+      "all_correct": true,
+      "ai_state": "processed",
+      "call": {
+        "state": "completed",
+        "latency_ms": 2244,
+        "input": 1261,
+        "output": 233
+      },
+      "facts": [
+        {
+          "kind": "delivery_window",
+          "label": "Deliver after 8 pm; the customer is back home only by then.",
+          "value": {
+            "label": "Deliver after 8 pm; the customer is back home only by then.",
+            "service_date": null,
+            "mode": "available_after",
+            "receiver": null,
+            "condition": null,
+            "start_minute": 1200,
+            "end_minute": null
+          },
+          "quote": "I'm back home only by 8 pm, deliver after that please.",
+          "flags": [
+            "unbounded_window",
+            "outside_shift"
+          ],
+          "state": "proposed"
+        }
+      ]
+    },
+    {
+      "id": "hinglish-gate-and-time",
+      "expected": [
+        {
+          "kind": "entrance",
+          "matched": true
+        },
+        {
+          "kind": "delivery_window",
+          "matched": true
+        }
+      ],
+      "extras": [],
+      "unsupported_quotes": 0,
+      "proposals": 2,
+      "all_correct": true,
+      "ai_state": "processed",
+      "call": {
+        "state": "completed",
+        "latency_ms": 3466,
+        "input": 1267,
+        "output": 451
+      },
+      "facts": [
+        {
+          "kind": "entrance",
+          "label": "Use the back gate.",
+          "value": {
+            "label": "Use the back gate.",
+            "service_date": null,
+            "mode": null,
+            "receiver": null,
+            "condition": null,
+            "start_minute": null,
+            "end_minute": null
+          },
+          "quote": "piche wale gate se aana",
+          "flags": [],
+          "state": "proposed"
+        },
+        {
+          "kind": "delivery_window",
+          "label": "The customer is home and can receive delivery until 1.",
+          "value": {
+            "label": "The customer is home and can receive delivery until 1.",
+            "service_date": null,
+            "mode": "available_before",
+            "receiver": null,
+            "condition": null,
+            "start_minute": null,
+            "end_minute": 780
+          },
+          "quote": "main 1 baje tak ghar pe hoon",
+          "flags": [
+            "needs_clarification",
+            "unbounded_window"
+          ],
+          "state": "proposed"
+        }
+      ]
+    },
+    {
+      "id": "security-desk-office",
+      "expected": [
+        {
+          "kind": "receiver",
+          "matched": true
+        },
+        {
+          "kind": "entrance",
+          "matched": true
+        }
+      ],
+      "extras": [],
+      "unsupported_quotes": 0,
+      "proposals": 2,
+      "all_correct": true,
+      "ai_state": "processed",
+      "call": {
+        "state": "completed",
+        "latency_ms": 2650,
+        "input": 1268,
+        "output": 305
+      },
+      "facts": [
+        {
+          "kind": "entrance",
+          "label": "Leave the parcel at the security desk on the ground floor of the office building.",
+          "value": {
+            "label": "Leave the parcel at the security desk on the ground floor of the office building.",
+            "service_date": null,
+            "mode": null,
+            "receiver": null,
+            "condition": null,
+            "start_minute": null,
+            "end_minute": null
+          },
+          "quote": "Office building, leave it at the security desk on the ground floor.",
+          "flags": [],
+          "state": "proposed"
+        },
+        {
+          "kind": "receiver",
+          "label": "The security desk may receive the parcel but cannot sign for it.",
+          "value": {
+            "label": "The security desk may receive the parcel but cannot sign for it.",
+            "service_date": null,
+            "mode": null,
+            "receiver": "security desk",
+            "condition": "May receive the parcel but cannot sign for it.",
+            "start_minute": null,
+            "end_minute": null
+          },
+          "quote": "They can receive but not sign.",
+          "flags": [],
+          "state": "proposed"
+        }
+      ]
+    },
+    {
+      "id": "dog-warning",
+      "expected": [
+        {
+          "kind": "entrance",
+          "matched": true
+        }
+      ],
+      "extras": [
+        "entrance"
+      ],
+      "unsupported_quotes": 0,
+      "proposals": 2,
+      "all_correct": false,
+      "ai_state": "processed",
+      "call": {
+        "state": "completed",
+        "latency_ms": 2687,
+        "input": 1266,
+        "output": 313
+      },
+      "facts": [
+        {
+          "kind": "entrance",
+          "label": "The dog barks a lot but is friendly",
+          "value": {
+            "label": "The dog barks a lot but is friendly",
+            "service_date": null,
+            "mode": null,
+            "receiver": null,
+            "condition": null,
+            "start_minute": null,
+            "end_minute": null
+          },
+          "quote": "the dog barks a lot but is friendly",
+          "flags": [],
+          "state": "proposed"
+        },
+        {
+          "kind": "entrance",
+          "label": "Use the side entrance near the garage",
+          "value": {
+            "label": "Use the side entrance near the garage",
+            "service_date": null,
+            "mode": null,
+            "receiver": null,
+            "condition": null,
+            "start_minute": null,
+            "end_minute": null
+          },
+          "quote": "Side entrance near the garage.",
+          "flags": [],
+          "state": "proposed"
+        }
+      ]
+    },
+    {
+      "id": "question-only",
+      "expected": [],
+      "extras": [],
+      "unsupported_quotes": 0,
+      "proposals": 0,
+      "all_correct": true,
+      "ai_state": "processed",
+      "call": {
+        "state": "completed",
+        "latency_ms": 1780,
+        "input": 1257,
+        "output": 57
+      },
+      "facts": [
+        {
+          "kind": "question",
+          "label": "Please clarify whether the delivery address should be changed to the customer\u2019s office.",
+          "value": {
+            "label": "Please clarify whether the delivery address should be changed to the customer\u2019s office."
+          },
+          "quote": "Can I change the delivery address to my office?",
+          "flags": [
+            "needs_clarification"
+          ],
+          "state": "proposed"
+        }
+      ]
+    },
+    {
+      "id": "complaint-no-facts",
+      "expected": [],
+      "extras": [],
+      "unsupported_quotes": 0,
+      "proposals": 0,
+      "all_correct": true,
+      "ai_state": "processed",
+      "call": {
+        "state": "completed",
+        "latency_ms": 1756,
+        "input": 1260,
+        "output": 103
+      },
+      "facts": [
+        {
+          "kind": "question",
+          "label": "Should staff review the previous delivery being left in the rain?",
+          "value": {
+            "label": "Should staff review the previous delivery being left in the rain?"
+          },
+          "quote": "Last time the parcel was left in the rain. Not happy.",
+          "flags": [
+            "needs_clarification"
+          ],
+          "state": "proposed"
+        }
+      ]
+    },
+    {
+      "id": "reschedule-no-time",
+      "expected": [
+        {
+          "kind": "delivery_window",
+          "matched": false
+        }
+      ],
+      "extras": [],
+      "unsupported_quotes": 0,
+      "proposals": 0,
+      "all_correct": false,
+      "ai_state": "processed",
+      "call": {
+        "state": "completed",
+        "latency_ms": 2610,
+        "input": 1256,
+        "output": 272
+      },
+      "facts": [
+        {
+          "kind": "question",
+          "label": "Please clarify which day the customer wants delivery.",
+          "value": {
+            "label": "Please clarify which day the customer wants delivery."
+          },
+          "quote": "Can you come another day? Not today.",
+          "flags": [
+            "needs_clarification"
+          ],
+          "state": "proposed"
+        }
+      ]
+    },
+    {
+      "id": "wife-receives",
+      "expected": [
+        {
+          "kind": "receiver",
+          "matched": true
+        }
+      ],
+      "extras": [],
+      "unsupported_quotes": 0,
+      "proposals": 1,
+      "all_correct": true,
+      "ai_state": "processed",
+      "call": {
+        "state": "completed",
+        "latency_ms": 2573,
+        "input": 1258,
+        "output": 239
+      },
+      "facts": [
+        {
+          "kind": "receiver",
+          "label": "The customer's wife can receive the parcel while she is home.",
+          "value": {
+            "label": "The customer's wife can receive the parcel while she is home.",
+            "service_date": null,
+            "mode": null,
+            "receiver": "The customer's wife",
+            "condition": "while she is home",
+            "start_minute": null,
+            "end_minute": null
+          },
+          "quote": "My wife will be home, she can take it.",
+          "flags": [],
+          "state": "proposed"
+        }
+      ]
+    },
+    {
+      "id": "only-call-on-arrival",
+      "expected": [
+        {
+          "kind": "contact_preference",
+          "matched": true
+        }
+      ],
+      "extras": [],
+      "unsupported_quotes": 0,
+      "proposals": 1,
+      "all_correct": true,
+      "ai_state": "processed",
+      "call": {
+        "state": "completed",
+        "latency_ms": 2459,
+        "input": 1260,
+        "output": 274
+      },
+      "facts": [
+        {
+          "kind": "contact_preference",
+          "label": "Call only once the driver is at the gate.",
+          "value": {
+            "label": "Call only once the driver is at the gate.",
+            "service_date": null,
+            "mode": null,
+            "receiver": null,
+            "condition": "Only after arriving at the gate.",
+            "start_minute": null,
+            "end_minute": null
+          },
+          "quote": "Don't call before arriving, just call once you're at the gate.",
+          "flags": [],
+          "state": "proposed"
+        }
+      ]
+    },
+    {
+      "id": "late-morning-window",
+      "expected": [
+        {
+          "kind": "delivery_window",
+          "matched": true
+        }
+      ],
+      "extras": [],
+      "unsupported_quotes": 0,
+      "proposals": 1,
+      "all_correct": true,
+      "ai_state": "processed",
+      "call": {
+        "state": "completed",
+        "latency_ms": 3681,
+        "input": 1263,
+        "output": 476
+      },
+      "facts": [
+        {
+          "kind": "delivery_window",
+          "label": "Deliver between 10:30 and 12; the customer is out after 12.",
+          "value": {
+            "label": "Deliver between 10:30 and 12; the customer is out after 12.",
+            "service_date": null,
+            "mode": "available_between",
+            "receiver": null,
+            "condition": "The customer is out after 12.",
+            "start_minute": 630,
+            "end_minute": 720
+          },
+          "quote": "Between 10:30 and 12 is perfect, after that I'm out.",
+          "flags": [],
+          "state": "proposed"
+        }
+      ]
+    }
+  ]
+}
