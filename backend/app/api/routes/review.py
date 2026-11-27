@@ -16,9 +16,11 @@ from backend.app.db.models import (
     Driver,
     Fact,
     Message,
+    NoteLine,
     Run,
     WindowRequest,
 )
+from backend.app.services.notes import add_line, drop_lines_for_facts, line_for_fact
 from backend.app.services.presenters import delivery_view, fact_view
 
 router = APIRouter(prefix="/api/operations/deliveries")
@@ -28,6 +30,10 @@ class ReviewInput(BaseModel):
     action: Literal["confirm", "correct", "reject"]
     value: FactValue | None = None
     reason: str = Field(default="", max_length=500)
+
+
+class LineInput(BaseModel):
+    text: str = Field(min_length=1, max_length=240)
 
 
 class ManualInput(BaseModel):
@@ -135,8 +141,11 @@ def review_fact(
         ).all()
         for existing in old:
             existing.state = "superseded"
+        drop_lines_for_facts(session, [existing.id for existing in old])
         session.flush()
         fact.value, fact.flags, fact.state = value, flags, "confirmed"
+        if fact.kind != "delivery_window":
+            add_line(session, delivery.id, line_for_fact(fact), fact)
         if fact.kind == "delivery_window":
             delivery.accepted_start, delivery.accepted_end = (
                 value["start_minute"],
@@ -190,3 +199,62 @@ def review_fact(
             409, "This case changed during review. Refresh before deciding."
         ) from exc
     return {"fact": fact_view(fact), "delivery": delivery_view(session, delivery)}
+
+
+@router.post("/{delivery_id}/note-lines", status_code=201)
+def add_note_line(delivery_id: str, payload: LineInput, run: StaffRun, session: SessionDep):
+    """Staff write a line for the driver themselves."""
+    delivery = staff_delivery(delivery_id, run, session)
+    if delivery.status == "delivered":
+        raise HTTPException(409, "Completed deliveries keep their note.")
+    text = payload.text.strip()
+    if not text:
+        raise HTTPException(422, "Write the line for the driver.")
+    line = add_line(session, delivery.id, text)
+    session.flush()
+    session.add(
+        CaseEvent(
+            run_id=run.id,
+            delivery_id=delivery.id,
+            kind="note_line_added",
+            payload={"line_id": line.id, "text": text},
+        )
+    )
+    session.commit()
+    return delivery_view(session, delivery)
+
+
+@router.post("/{delivery_id}/note-lines/{line_id}/remove")
+def remove_note_line(delivery_id: str, line_id: str, run: StaffRun, session: SessionDep):
+    """Take a line off the driver's note; a line from a suggestion rejects that suggestion."""
+    delivery = staff_delivery(delivery_id, run, session)
+    if delivery.status == "delivered":
+        raise HTTPException(409, "Completed deliveries keep their note.")
+    line = session.scalar(
+        select(NoteLine).where(NoteLine.id == line_id, NoteLine.delivery_id == delivery.id)
+    )
+    if line is None:
+        raise HTTPException(404, "Line not found on this delivery.")
+    fact = session.get(Fact, line.fact_id) if line.fact_id else None
+    if fact is not None and fact.state == "confirmed":
+        fact.state = "rejected"
+        session.add(
+            Decision(
+                fact_id=fact.id,
+                action="reject",
+                previous_value=dict(fact.value),
+                new_value=None,
+                reason="Removed from the driver's note",
+            )
+        )
+    session.add(
+        CaseEvent(
+            run_id=run.id,
+            delivery_id=delivery.id,
+            kind="note_line_removed",
+            payload={"line_id": line.id, "text": line.text},
+        )
+    )
+    session.delete(line)
+    session.commit()
+    return delivery_view(session, delivery)

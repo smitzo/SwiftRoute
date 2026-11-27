@@ -159,3 +159,15 @@ class InferenceCall(Base):
     input_tokens: Mapped[int] = mapped_column(Integer, default=0)
     output_tokens: Mapped[int] = mapped_column(Integer, default=0)
     latency_ms: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class NoteLine(Base):
+    """One line of the driver's note, approved from a suggestion or written by staff."""
+
+    __tablename__ = "note_lines"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    delivery_id: Mapped[str] = mapped_column(ForeignKey("deliveries.id"), index=True)
+    fact_id: Mapped[str | None] = mapped_column(ForeignKey("facts.id"), nullable=True)
+    text: Mapped[str] = mapped_column(String(240))
+    position: Mapped[int] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

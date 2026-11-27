@@ -1,8 +1,8 @@
 from fastapi import HTTPException
 from sqlalchemy import select
 
-from backend.app.db.models import CaseEvent, Delivery, Fact
-from backend.app.services.driver_notes import driver_note
+from backend.app.db.models import CaseEvent, Delivery
+from backend.app.services.notes import note_text
 
 
 def reorder(session, run_id, driver_id, action, delivery_id, actor):
@@ -42,9 +42,6 @@ def reorder(session, run_id, driver_id, action, delivery_id, actor):
 
 def driver_stop_view(session, delivery):
     """What a driver may see: the stop, its accepted window and confirmed instructions."""
-    confirmed = session.scalars(
-        select(Fact).where(Fact.delivery_id == delivery.id, Fact.state == "confirmed")
-    ).all()
     return {
         "id": delivery.id,
         "reference": delivery.reference,
@@ -53,7 +50,7 @@ def driver_stop_view(session, delivery):
         "neighborhood": delivery.neighborhood,
         "accepted_start": delivery.accepted_start,
         "accepted_end": delivery.accepted_end,
-        "driver_note": driver_note(confirmed),
+        "driver_note": note_text(session, delivery.id),
         "status": delivery.status,
         "position": delivery.position,
     }

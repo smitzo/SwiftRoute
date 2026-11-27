@@ -148,6 +148,9 @@ def decide_window(
         request.state = "accepted"
     else:
         request.state = "declined" if payload.action == "decline" else "follow_up"
+        # Any decision ends the current offer; staff arrange the time another way.
+        delivery.offered_windows = []
+        delivery.clarification = None
     session.add(
         CaseEvent(
             run_id=run.id,

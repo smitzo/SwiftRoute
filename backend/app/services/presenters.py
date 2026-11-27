@@ -3,7 +3,7 @@ from datetime import timezone
 from sqlalchemy import select
 
 from backend.app.db.models import Driver, Fact, Run, WindowRequest
-from backend.app.services.driver_notes import driver_note
+from backend.app.services.notes import note_lines, note_text
 
 
 def iso(value):
@@ -61,7 +61,11 @@ def delivery_view(session, delivery):
             "shift_end": driver.shift_end,
         },
         "confirmed_facts": [fact_view(fact) for fact in facts],
-        "driver_note": driver_note(facts),
+        "driver_note": note_text(session, delivery.id),
+        "note_lines": [
+            {"id": line.id, "text": line.text, "fact_id": line.fact_id}
+            for line in note_lines(session, delivery.id)
+        ],
         "clarification": delivery.clarification,
         "offered_windows": delivery.offered_windows,
         "window_requests": [
