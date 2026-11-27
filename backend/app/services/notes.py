@@ -30,7 +30,8 @@ def add_line(session, delivery_id, text, fact=None):
     line = NoteLine(
         delivery_id=delivery_id,
         fact_id=fact.id if fact else None,
-        text=text[:240],
+        # Never shortened: the end of a line often carries its condition.
+        text=text,
         position=(last or 0) + 1,
     )
     session.add(line)
