@@ -9,6 +9,7 @@ import Proposals from './Proposals';
 import { FactReview, ManualFact } from './FactReview';
 import { StaffWindows } from '../windows/WindowChoices';
 import History from './History';
+import DriverSees from './DriverSees';
 import { numberedFacts, segments } from './evidence';
 
 type PasteDraft = Draft & { source: string; original_time: string };
@@ -415,13 +416,14 @@ export default function CasePanel({
         <History base={base} token={token} />
       </div>
       <aside className="case-side">
-        {d.driver_note && (
-          <section className="panel section-body">
-            <span className="label">Driver sees · confirmed only</span>
-            <p>{d.driver_note}</p>
-          </section>
-        )}
-        <StaffWindows delivery={d} token={token} base={base} onChanged={changed} />
+        <DriverSees delivery={d} facts={data.facts} />
+        <StaffWindows
+          delivery={d}
+          facts={data.facts}
+          token={token}
+          base={base}
+          onChanged={changed}
+        />
       </aside>
     </div>
   );
