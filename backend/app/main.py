@@ -51,12 +51,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         response.headers["X-Frame-Options"] = "DENY"
         if request.url.path.startswith(("/api/", "/health")):
             response.headers["Cache-Control"] = "no-store"
-        elif request.url.path in {
-            "/",
-            "/customer",
-            "/operations",
-            "/sw.js",
-        } or request.url.path.startswith("/designs"):
+        elif request.url.path in {"/", "/customer", "/operations", "/sw.js"}:
             response.headers["Cache-Control"] = "no-cache"
         return response
 
@@ -76,8 +71,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
         @app.get("/operations", include_in_schema=False)
         @app.get("/customer", include_in_schema=False)
-        @app.get("/designs", include_in_schema=False)
-        @app.get("/designs/{direction}", include_in_schema=False)
         def frontend_page():
             return FileResponse(frontend / "index.html")
 
