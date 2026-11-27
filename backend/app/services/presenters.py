@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
@@ -30,11 +30,17 @@ def fact_view(fact):
     }
 
 
+def example_now(run):
+    """The example's current time: the real local time, shifted by its demo clock if any."""
+    offset = timedelta(minutes=run.clock_offset_minutes or 0)
+    return datetime.now(ZoneInfo(run.timezone)) + offset
+
+
 def is_late(run, delivery, now=None) -> bool:
     """Not delivered and its accepted window has ended, in the example's local time."""
     if delivery.status == "delivered" or delivery.accepted_end is None:
         return False
-    now = now or datetime.now(ZoneInfo(run.timezone))
+    now = now or example_now(run)
     today = now.date().isoformat()
     if today != run.service_date:
         return today > run.service_date

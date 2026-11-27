@@ -41,7 +41,11 @@ def arrange_for_now(plan, now_minute, focus):
 
 
 def create_demo(
-    session: Session, name: str | None = None, role: str | None = None, now: datetime | None = None
+    session: Session,
+    name: str | None = None,
+    role: str | None = None,
+    now: datetime | None = None,
+    clock_offset: int = 0,
 ) -> dict:
     """Create a fresh fictional day; a visitor's name becomes the role they picked."""
     day = example_day()
@@ -51,6 +55,7 @@ def create_demo(
         service_date=datetime.now(ZoneInfo(day["timezone"])).date().isoformat(),
         timezone=day["timezone"],
         staff_name=name if role == "dispatcher" else None,
+        clock_offset_minutes=clock_offset or None,
     )
     session.add(run)
     session.flush()

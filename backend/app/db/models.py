@@ -33,6 +33,8 @@ class Run(Base):
     calls_used: Mapped[int] = mapped_column(Integer, default=0)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     staff_name: Mapped[str | None] = mapped_column(String(60), nullable=True)
+    # Minutes added to the real clock for this example (demo clock outside working hours).
+    clock_offset_minutes: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
 
 class Driver(Base):

@@ -13,12 +13,13 @@ services:
         sync: false
       - key: OPENAI_MODEL
         sync: false
-      # About 25 fully used examples a day; resize from recorded token usage.
+      # Test demo uses 6 calls; 20 per example leaves room for the reviewer's own replies and
+      # drafts. Also set a hard monthly budget in the OpenAI project as the final backstop.
       - key: DAILY_CALL_LIMIT
-        value: "150"
+        value: "200"
       - key: RUN_CALL_LIMIT
-        value: "6"
+        value: "20"
       - key: DELIVERY_CALL_LIMIT
-        value: "4"
+        value: "6"
       - key: DAILY_EXAMPLE_LIMIT
         value: "150"

@@ -1,5 +1,6 @@
 from datetime import datetime, time, timezone
 from typing import Annotated, Literal
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Body, HTTPException, Request
 from pydantic import BaseModel, Field, field_validator
@@ -7,9 +8,11 @@ from sqlalchemy import func, select
 
 from backend.app.api.dependencies import SessionDep
 from backend.app.db.models import Run
+from backend.app.services.demo_data import example_day
 from backend.app.services.examples import create_demo
 
 router = APIRouter(prefix="/api")
+DAY_START, DAY_END = 9 * 60, 17 * 60
 
 
 class ExampleInput(BaseModel):
@@ -44,11 +47,13 @@ def start_example(
         )
     payload = payload or ExampleInput()
     settings = request.app.state.settings
-    now = None
+    now, offset = None, 0
     if settings.live_example_clock:
-        from zoneinfo import ZoneInfo
-
-        from backend.app.services.demo_data import example_day
-
         now = datetime.now(ZoneInfo(example_day()["timezone"]))
-    return create_demo(session, payload.name, payload.role, now)
+        if not DAY_START <= now.hour * 60 + now.minute < DAY_END:
+            # Outside working hours the day would look over; run this example on a demo
+            # clock that starts mid-morning and then moves with real time.
+            demo = now.replace(hour=11, minute=30, second=0, microsecond=0)
+            offset = round((demo - now).total_seconds() / 60)
+            now = demo
+    return create_demo(session, payload.name, payload.role, now, offset)
