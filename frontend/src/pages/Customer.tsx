@@ -1,4 +1,5 @@
 import ConnectionStatus from '../components/ConnectionStatus';
+import RoleBar from '../components/RoleBar';
 import { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, Send } from 'lucide-react';
 import Brand from '../components/Brand';
@@ -72,6 +73,7 @@ export default function Customer({ token }: { token: string }) {
   const isToday = delivery?.service_date === new Date().toLocaleDateString('en-CA');
   return (
     <div className="customer-page">
+      <RoleBar role="customer" token={token} />
       <header className="customer-header">
         <Brand />
         <span className="chip chip-plain">Fictional delivery</span>
@@ -143,7 +145,7 @@ export default function Customer({ token }: { token: string }) {
 
             {delivery.status !== 'delivered' && (
               <form className="reply" onSubmit={submit}>
-                <h1>Anything the driver should know?</h1>
+                <h1>Hi {delivery.customer_name.split(' ')[0]}, anything the driver should know?</h1>
                 <label htmlFor="reply" className="muted">
                   When you’re free, which gate, who can take it. Write it like a text.
                 </label>

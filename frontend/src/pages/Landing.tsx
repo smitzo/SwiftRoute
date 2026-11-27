@@ -1,35 +1,53 @@
 import { useState } from 'react';
 import Brand from '../components/Brand';
 import { api, errorText } from '../lib/api';
+import {
+  clearSession,
+  readSession,
+  roleLabels,
+  roleLink,
+  saveSession,
+  type Role,
+} from '../lib/demoSession';
 import type { Example } from '../types/delivery';
 
-const steps = [
+const roles: { id: Role; title: string; text: string }[] = [
   {
-    title: 'The customer replies',
-    text: 'From the link in the morning message, in their own words. Staff can also paste a WhatsApp or SMS reply.',
+    id: 'dispatcher',
+    title: 'Demo dispatcher',
+    text: 'The office: see replies, approve what the driver should know, agree times.',
   },
   {
-    title: 'Staff confirm each fact',
-    text: 'Each proposal quotes the reply exactly. Staff confirm, correct or reject it, one fact at a time.',
+    id: 'driver',
+    title: 'Demo driver',
+    text: 'The phone in the van: today’s stops, approved notes, Delivered.',
   },
   {
-    title: 'The driver sees confirmed facts',
-    text: 'Only confirmed instructions reach the stop list, and the driver’s order never changes on its own.',
+    id: 'customer',
+    title: 'Demo customer',
+    text: 'The link in the morning message: reply in your own words, pick a time.',
   },
 ];
 
 export default function Landing() {
-  const [busy, setBusy] = useState(false);
+  const saved = readSession();
+  const [name, setName] = useState(saved?.name ?? '');
+  const [busy, setBusy] = useState<Role | null>(null);
   const [error, setError] = useState('');
-  async function start() {
-    setBusy(true);
+  async function start(role: Role) {
+    setBusy(role);
     setError('');
     try {
-      const example = await api<Example>('/api/examples', undefined, {});
-      window.location.assign('/operations#' + encodeURIComponent(example.staff_token));
+      const clean = name.trim();
+      const example = await api<Example>('/api/examples', undefined, {
+        name: clean || null,
+        role,
+      });
+      const session = saveSession(example, clean, role);
+      window.location.assign(roleLink(session, role));
     } catch (e) {
       setError(errorText(e));
-      setBusy(false);
+      setBusy(null);
     }
   }
   return (
@@ -42,60 +60,82 @@ export default function Landing() {
         <section className="landing-copy">
           <h1>Get the customer’s answer without a phone call.</h1>
           <p>
-            SwiftRoute reads free-text replies about a delivery, proposes the facts in them with the
-            exact words as evidence, and puts only what staff confirm in front of the driver.
+            Customers reply in their own words. SwiftRoute suggests what the driver should know,
+            with the customer’s exact words as evidence, and only what the office approves reaches
+            the driver.
           </p>
-          <div className="actions">
-            <button className="btn btn-primary btn-large" onClick={start} disabled={busy}>
-              {busy ? 'Opening the desk…' : 'Open the delivery desk'}
-            </button>
+          <figure className="landing-sample" aria-label="Example reply and the resulting note">
+            <div className="sample-reply">
+              <span className="label">
+                Reply to <span className="num">SR-142</span>
+              </span>
+              <p>
+                <mark>cant pick calls till 3</mark>, in meetings. <mark>after 6 is better</mark>.{' '}
+                <mark>tower B east gate</mark>, <mark>reception can take it if im not there</mark>
+              </p>
+            </div>
+            <div className="sample-note">
+              <span className="label">Driver’s note, once approved</span>
+              <ul>
+                <li>No calls before 15:00</li>
+                <li>Tower B, east gate</li>
+                <li>Reception may receive if she is out</li>
+              </ul>
+            </div>
+          </figure>
+        </section>
+
+        <section className="signup" aria-labelledby="signup-heading">
+          <h2 id="signup-heading">Try it</h2>
+          <label>
+            Your name <small>optional, used only in this demo</small>
+            <input
+              value={name}
+              maxLength={60}
+              autoComplete="name"
+              onChange={(e) => setName(e.target.value)}
+              placeholder="e.g. Priya"
+            />
+          </label>
+          <div className="role-buttons">
+            {roles.map((r) => (
+              <button
+                key={r.id}
+                className={`role-button ${r.id === 'dispatcher' ? 'main' : ''}`}
+                disabled={busy !== null}
+                onClick={() => void start(r.id)}
+              >
+                <strong>{busy === r.id ? 'Opening…' : r.title}</strong>
+                <span>{r.text}</span>
+              </button>
+            ))}
           </div>
           <p className="fine-print">
-            No account needed. Each visit creates a fresh day of eight fictional stops in Pune, with
-            links to the driver’s and customers’ pages from the desk.
+            No password. Each start creates a fresh day of eight fictional deliveries in Pune, with
+            your name in the role you pick. You can switch roles from any page.
           </p>
+          {saved && (
+            <p className="resume">
+              Continue as {saved.name || 'guest'} ({roleLabels[saved.role]}):{' '}
+              <a href={roleLink(saved, saved.role)}>open</a> ·{' '}
+              <button
+                className="text-button"
+                onClick={() => {
+                  clearSession();
+                  window.location.reload();
+                }}
+              >
+                forget
+              </button>
+            </p>
+          )}
           {error && (
             <div className="notice notice-error" role="alert">
               {error}
             </div>
           )}
         </section>
-        <figure className="landing-sample" aria-label="Example reply and the resulting driver note">
-          <div className="sample-reply">
-            <span className="label">
-              Reply to <span className="num">SR-142</span> · 08:42
-            </span>
-            <p>
-              <mark>cant pick calls till 3</mark>, in meetings. <mark>after 6 is better</mark>.{' '}
-              <mark>tower B east gate</mark>, <mark>reception can take it if im not there</mark>
-            </p>
-          </div>
-          <div className="sample-note">
-            <span className="label">Driver sees, once confirmed</span>
-            <ul>
-              <li>Tower B, east gate</li>
-              <li>If absent, reception may receive</li>
-              <li>No calls before 15:00</li>
-            </ul>
-            <p className="fine-print">
-              “After 6” is outside the 18:00 shift end, so it waits for an agreed window.
-            </p>
-          </div>
-        </figure>
       </main>
-      <section className="landing-steps" aria-label="How it works">
-        <ol>
-          {steps.map((s, i) => (
-            <li key={s.title}>
-              <span className="num">{i + 1}</span>
-              <div>
-                <h2>{s.title}</h2>
-                <p>{s.text}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
-      </section>
       <footer className="landing-foot">
         SwiftRoute is a fictional courier. No real deliveries, calls or messages are made.
       </footer>

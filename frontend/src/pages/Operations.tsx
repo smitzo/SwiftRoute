@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { BrandMark } from '../components/Brand';
 import ConnectionStatus from '../components/ConnectionStatus';
+import RoleBar from '../components/RoleBar';
 import Board from '../features/board/Board';
 import DeliveryForm from '../features/board/DeliveryForm';
 import DemoPhones from '../features/board/DemoPhones';
@@ -87,6 +88,7 @@ export default function Operations({ token }: { token: string }) {
   }
   return (
     <div className="office-app">
+      <RoleBar role="dispatcher" token={token} />
       <header className="navbar">
         <a className="nav-brand" href="/" aria-label="SwiftRoute home">
           <BrandMark size={20} />
@@ -98,6 +100,7 @@ export default function Operations({ token }: { token: string }) {
           </button>
         </nav>
         <div className="nav-end">
+          {data?.staff_name && <span className="nav-user">{data.staff_name} · Dispatcher</span>}
           <span
             className="ai-status"
             title={

@@ -9,20 +9,22 @@ from backend.app.db.models import CaseEvent, Delivery, Driver, Run
 from backend.app.services.demo_data import example_day, minutes
 
 
-def create_demo(session: Session) -> dict:
+def create_demo(session: Session, name: str | None = None, role: str | None = None) -> dict:
+    """Create a fresh fictional day; a visitor's name becomes the role they picked."""
     day = example_day()
     staff_token = secrets.token_urlsafe(32)
     run = Run(
         staff_token_hash=token_hash(staff_token),
         service_date=datetime.now(ZoneInfo(day["timezone"])).date().isoformat(),
         timezone=day["timezone"],
+        staff_name=name if role == "dispatcher" else None,
     )
     session.add(run)
     session.flush()
     driver_token = secrets.token_urlsafe(32)
     driver = Driver(
         run_id=run.id,
-        name=day["driver"]["name"],
+        name=name if role == "driver" and name else day["driver"]["name"],
         city=day["driver"]["city"],
         shift_start=minutes(day["driver"]["shift_start"]),
         shift_end=minutes(day["driver"]["shift_end"]),
@@ -38,7 +40,9 @@ def create_demo(session: Session) -> dict:
             run_id=run.id,
             driver_id=driver.id,
             reference=stop["reference"],
-            customer_name=stop["customer_name"],
+            customer_name=(
+                name if role == "customer" and name and position == 0 else stop["customer_name"]
+            ),
             address=stop["address"],
             neighborhood=stop["neighborhood"],
             customer_token=token,
@@ -58,4 +62,6 @@ def create_demo(session: Session) -> dict:
         "staff_token": staff_token,
         "driver_token": driver_token,
         "customer_links": links,
+        "name": name,
+        "role": role,
     }
