@@ -1,6 +1,6 @@
 from typing import Literal
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import select
 
@@ -8,6 +8,7 @@ from backend.app.api.auth import StaffRun, staff_delivery
 from backend.app.api.dependencies import SessionDep
 from backend.app.db.models import CaseEvent, Delivery, Driver, Fact, Message, WindowRequest
 from backend.app.services.presenters import delivery_view, iso
+from backend.app.services.route import reorder
 
 router = APIRouter(prefix="/api/operations")
 
@@ -58,6 +59,7 @@ def stops(run: StaffRun, session: SessionDep):
         {**delivery_view(session, d), "pending": has_pending(session, d.id)} for d in deliveries
     ]
     return {
+        "driver_token": driver.access_token,
         "service_date": run.service_date,
         "timezone": run.timezone,
         "driver": {
@@ -72,34 +74,9 @@ def stops(run: StaffRun, session: SessionDep):
 
 
 @router.post("/order")
-def reorder(payload: OrderInput, run: StaffRun, session: SessionDep):
-    deliveries = session.scalars(
-        select(Delivery)
-        .where(Delivery.run_id == run.id, Delivery.status != "delivered")
-        .order_by(Delivery.position, Delivery.reference)
-    ).all()
-    if payload.action == "time":
-        deliveries.sort(
-            key=lambda d: (d.accepted_start is None, d.accepted_start or 0, d.reference)
-        )
-    else:
-        index = next((i for i, d in enumerate(deliveries) if d.id == payload.delivery_id), None)
-        if index is None:
-            raise HTTPException(404, "Unfinished delivery not found in this example.")
-        target = index + (-1 if payload.action == "up" else 1)
-        if not 0 <= target < len(deliveries):
-            raise HTTPException(409, "This stop is already at that end of the list.")
-        deliveries[index], deliveries[target] = deliveries[target], deliveries[index]
-    for position, delivery in enumerate(deliveries):
-        delivery.position = position
-    session.add(
-        CaseEvent(
-            run_id=run.id,
-            kind="order_changed",
-            payload={"action": payload.action, "order": [d.id for d in deliveries]},
-        )
-    )
-    session.commit()
+def reorder_stops(payload: OrderInput, run: StaffRun, session: SessionDep):
+    driver = session.scalar(select(Driver).where(Driver.run_id == run.id))
+    reorder(session, run.id, driver.id, payload.action, payload.delivery_id, "staff")
     return stops(run, session)
 
 

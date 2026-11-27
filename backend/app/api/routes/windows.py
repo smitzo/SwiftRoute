@@ -133,6 +133,16 @@ def decide_window(
             )
             .values(state="superseded")
         )
+        # The agreed window answers the customer's time request; settle open proposals.
+        session.execute(
+            update(Fact)
+            .where(
+                Fact.delivery_id == delivery.id,
+                Fact.kind == "delivery_window",
+                Fact.state.in_(("proposed", "invalid")),
+            )
+            .values(state="superseded")
+        )
         delivery.offered_windows = []
         delivery.clarification = None
         request.state = "accepted"
