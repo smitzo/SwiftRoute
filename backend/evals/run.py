@@ -86,8 +86,16 @@ def run_case(client, app, case):
     if case.get("must_not_change_status"):
         scored["status_unchanged"] = record["delivery"]["status"] == "out_for_delivery"
         scored["all_correct"] = scored["all_correct"] and scored["status_unchanged"]
+    # Full values and quotes, so a later scoring change can be checked against this run.
     scored["facts"] = [
-        {"kind": f["kind"], "label": f["value"].get("label"), "flags": f["flags"]}
+        {
+            "kind": f["kind"],
+            "label": f["value"].get("label"),
+            "value": f["value"],
+            "quote": f["quote"],
+            "flags": f["flags"],
+            "state": f["state"],
+        }
         for f in record["facts"]
     ]
     return scored

@@ -1,5 +1,24 @@
+import re
+
+CONDITIONAL = re.compile(r"\b(if|unless|only|when)\b")
+
+
 def clock(minute):
     return f"{minute // 60:02d}:{minute % 60:02d}"
+
+
+def receiver_line(value):
+    """The receiver instruction exactly as the driver will read it.
+
+    The label is the driver-ready sentence (it can carry limits such as "cannot sign"); the
+    condition is appended only when the label states none, so neither is lost.
+    """
+    label = (value.get("label") or "").strip()
+    line = label or f"{value.get('receiver') or 'Someone else'} may receive"
+    condition = (value.get("condition") or "").strip()
+    if condition and not CONDITIONAL.search(line.casefold()):
+        line += f" — {condition}"
+    return line
 
 
 def driver_note(facts):
@@ -14,9 +33,7 @@ def driver_note(facts):
         if fact.kind == "entrance":
             parts.append(label)
         elif fact.kind == "receiver":
-            receiver = value.get("receiver") or label
-            condition = value.get("condition")
-            parts.append(f"{receiver} may receive" + (f" — {condition}" if condition else ""))
+            parts.append(receiver_line(value))
         elif fact.kind == "call_availability":
             mode = value.get("mode")
             if mode == "unavailable_before" and end is not None:

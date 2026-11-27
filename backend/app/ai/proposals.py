@@ -4,6 +4,7 @@ from datetime import date
 from sqlalchemy import select
 
 from backend.app.db.models import Driver, Fact, Run
+from backend.app.services.driver_notes import CONDITIONAL, receiver_line
 
 BLOCKING_FLAGS = {
     "unsupported_quote",
@@ -130,19 +131,19 @@ def field_flags(kind, value, quote, message, driver, run, uncertain=False):
         if value.get("mode") == "unavailable_before" and end is None:
             flags.append("needs_clarification")
     if kind == "receiver":
-        if re.search(r"\b(if|unless)\b|only when", lower) and not value.get("condition"):
+        # Check the instruction exactly as the driver will read it, not the separate fields.
+        rendered = receiver_line(value).casefold().translate(APOSTROPHES)
+        if re.search(r"\b(if|unless)\b|only when", lower) and not CONDITIONAL.search(rendered):
             flags.append("missing_receiver_condition")
-        wording = " ".join(str(value.get(k) or "") for k in ("label", "receiver", "condition"))
-        if "sign" in wording.casefold() and "sign" not in lower:
+        wording = rendered
+        if "sign" in wording and "sign" not in lower:
             flags.append("unsupported_signature")
         # Mentioning signing is not permission when the customer explicitly prohibits it.
         no_sign = (
             r"\b(can't|cannot|cant|can not|must not|may not|not allowed to|not permitted to)"
             r"\s+sign\b"
         )
-        if re.search(no_sign, lower) and not re.search(
-            no_sign, wording.casefold().translate(APOSTROPHES)
-        ):
+        if re.search(no_sign, lower) and not re.search(no_sign, wording):
             flags.append("unsupported_signature")
     if kind == "contact_preference":
         if not re.search(r"\b(text|message|sms|whatsapp|call)\b", lower):
