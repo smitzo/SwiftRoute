@@ -6,47 +6,41 @@ from sqlalchemy.orm import Session
 
 from backend.app.core.tokens import token_hash
 from backend.app.db.models import CaseEvent, Delivery, Driver, Run
+from backend.app.services.demo_data import example_day, minutes
 
 
 def create_demo(session: Session) -> dict:
+    day = example_day()
     staff_token = secrets.token_urlsafe(32)
     run = Run(
         staff_token_hash=token_hash(staff_token),
-        service_date=datetime.now(ZoneInfo("Asia/Kolkata")).date().isoformat(),
+        service_date=datetime.now(ZoneInfo(day["timezone"])).date().isoformat(),
+        timezone=day["timezone"],
     )
     session.add(run)
     session.flush()
     driver_token = secrets.token_urlsafe(32)
     driver = Driver(
         run_id=run.id,
-        name="Ravi Patil",
-        city="Pune",
-        shift_start=540,
-        shift_end=1080,
+        name=day["driver"]["name"],
+        city=day["driver"]["city"],
+        shift_start=minutes(day["driver"]["shift_start"]),
+        shift_end=minutes(day["driver"]["shift_end"]),
         access_token=driver_token,
     )
     session.add(driver)
     session.flush()
-    rows = [
-        ("SR-142", "Anaya Shah", "Sunrise Apartments, Tower B", "Baner", 600, 660),
-        ("SR-143", "Dev Mehta", "12 Maple Lane", "Aundh", 660, 720),
-        ("SR-144", "Sara Rao", "Cedar Offices, reception", "Baner", 780, 840),
-        ("SR-145", "Ishaan Das", "18 Garden Court", "Pashan", 840, 900),
-        ("SR-146", "Mira Sen", "Lakeview Residences, C-4", "Aundh", 900, 960),
-        ("SR-147", "Kabir Roy", "Pine Studio, second floor", "Baner", 960, 1020),
-        ("SR-148", "Nina Jain", "Meadow House, unit 8", "Pashan", 1020, 1080),
-        ("SR-149", "Aarav Paul", "Westfield Annex", "Baner", None, None),
-    ]
     links = []
-    for position, (reference, name, address, neighborhood, start, end) in enumerate(rows):
+    for position, stop in enumerate(day["stops"]):
+        start, end = (minutes(t) for t in stop["window"]) if stop["window"] else (None, None)
         token = secrets.token_urlsafe(32)
         delivery = Delivery(
             run_id=run.id,
             driver_id=driver.id,
-            reference=reference,
-            customer_name=name,
-            address=address,
-            neighborhood=neighborhood,
+            reference=stop["reference"],
+            customer_name=stop["customer_name"],
+            address=stop["address"],
+            neighborhood=stop["neighborhood"],
             customer_token=token,
             planned_start=start,
             planned_end=end,
@@ -56,7 +50,7 @@ def create_demo(session: Session) -> dict:
         )
         session.add(delivery)
         session.flush()
-        links.append({"delivery_id": delivery.id, "reference": reference, "token": token})
+        links.append({"delivery_id": delivery.id, "reference": stop["reference"], "token": token})
     session.add(CaseEvent(run_id=run.id, kind="example_created", payload={"synthetic": True}))
     session.commit()
     return {
