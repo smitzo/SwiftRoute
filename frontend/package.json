@@ -7,18 +7,20 @@
     "dev": "vite --host 0.0.0.0 --port 5173",
     "build": "tsc --noEmit && vite build && node scripts/generate-sw.mjs",
     "preview": "vite preview --host 0.0.0.0",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "format": "prettier --write src scripts index.html vite.config.ts tsconfig.json"
   },
   "dependencies": {
+    "lucide-react": "1.82.0",
     "react": "19.3.1",
-    "react-dom": "19.3.1",
-    "lucide-react": "1.82.0"
+    "react-dom": "19.3.1"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "@vitejs/plugin-react": "6.3.0",
+    "prettier": "3.10.1",
     "typescript": "7.0.2",
     "vite": "8.4.0"
   }

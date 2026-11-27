@@ -3,8 +3,11 @@ import { readdir, readFile, writeFile } from 'node:fs/promises';
 
 const root = new URL('../dist/', import.meta.url);
 const files = await readdir(new URL('assets/', root));
-const revision = createHash('sha256').update(await readFile(new URL('index.html', root))).digest('hex').slice(0, 16);
-const assets = files.map(file => '/assets/' + file);
+const revision = createHash('sha256')
+  .update(await readFile(new URL('index.html', root)))
+  .digest('hex')
+  .slice(0, 16);
+const assets = files.map((file) => '/assets/' + file);
 const pages = ['/', '/operations', '/customer'];
 const source = `
 const CACHE = 'swiftroute-shell-${revision}';

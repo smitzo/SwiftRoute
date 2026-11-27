@@ -8,5 +8,12 @@ docs
 openspec
 **/__pycache__
 **/node_modules
+**/dist
+**/tests
+.agents
+.codex
+AGENTS.md
+**/*.log
+**/*.tsbuildinfo
 .pytest_cache
 .ruff_cache

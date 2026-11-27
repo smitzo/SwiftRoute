@@ -1,7 +1,7 @@
 services:
   app:
     build: .
-    ports: ["8000:8000"]
+    ports: ["${SWIFTROUTE_PORT:-8017}:8000"]
     volumes: ["swiftroute-data:/app/.data"]
     environment:
       DATABASE_URL: sqlite:///./.data/swiftroute.db
