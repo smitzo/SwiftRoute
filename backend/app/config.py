@@ -12,6 +12,7 @@ class Settings:
     run_call_limit: int = 12
     delivery_call_limit: int = 4
     max_message_length: int = 2000
+    app_env: str = "local"
     allowed_origins: tuple[str, ...] = ("http://localhost:5173", "http://127.0.0.1:5173")
 
     @classmethod
@@ -24,6 +25,14 @@ class Settings:
             daily_call_limit=int(os.getenv("DAILY_CALL_LIMIT", "100")),
             run_call_limit=int(os.getenv("RUN_CALL_LIMIT", "12")),
             delivery_call_limit=int(os.getenv("DELIVERY_CALL_LIMIT", "4")),
+            app_env=os.getenv("APP_ENV", "local"),
+            allowed_origins=tuple(
+                x.strip()
+                for x in os.getenv(
+                    "ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
+                ).split(",")
+                if x.strip()
+            ),
         )
 
     @property

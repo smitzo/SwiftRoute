@@ -13,8 +13,12 @@ class Base(DeclarativeBase):
 
 
 def make_engine(url: str) -> Engine:
+    if url.startswith(("postgres://", "postgresql://")):
+        url = "postgresql+psycopg://" + url.split("://", 1)[1]
     parsed = make_url(url)
-    kwargs = {}
+    kwargs = {"pool_pre_ping": True}
+    if parsed.drivername.startswith("postgresql"):
+        kwargs.update(pool_size=2, max_overflow=2, connect_args={"connect_timeout": 10})
     if parsed.drivername.startswith("sqlite"):
         kwargs["connect_args"] = {"check_same_thread": False}
         if not parsed.database or parsed.database == ":memory:":
