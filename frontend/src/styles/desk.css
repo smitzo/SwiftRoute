@@ -2,7 +2,7 @@
 .ops {
   display: grid;
   gap: 14px;
-  max-width: 1360px;
+  max-width: 1100px;
   margin: 0 auto;
   padding-block: 16px 40px;
   padding-left: max(16px, env(safe-area-inset-left, 0px));

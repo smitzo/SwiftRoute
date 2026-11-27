@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, PencilLine, Plus, X } from 'lucide-react';
+import { Check, PencilLine, X } from 'lucide-react';
 import { api, clock, errorText } from '../../lib/api';
 import type { Fact, FactKind, FactValue, Message } from '../../types/delivery';
 import { blockingFlags, factLabels } from './Proposals';
@@ -157,7 +157,7 @@ export function FactReview({
             <button
               className="btn btn-primary btn-small"
               disabled={busy || blocked || editing}
-              title={blocked ? 'Correct this fact or ask the customer first' : undefined}
+              title={blocked ? 'Edit this first so it matches the reply' : undefined}
               onClick={() => void decide('confirm')}
             >
               <Check size={14} />
@@ -172,17 +172,19 @@ export function FactReview({
               }}
             >
               <PencilLine size={14} />
-              Correct
+              Edit
             </button>
           </>
         )}
         <button
           className="btn btn-ghost btn-small"
           disabled={busy || editing}
+          aria-label={question ? 'Dismiss question' : 'Reject'}
+          title={question ? 'Dismiss' : 'Reject'}
           onClick={() => void decide('reject')}
         >
           <X size={14} />
-          {question ? 'Dismiss' : 'Reject'}
+          {question && 'Dismiss'}
         </button>
       </div>
       {error && (
@@ -198,13 +200,9 @@ export function FactReview({
             void decide('correct');
           }}
         >
-          <p className="fine-print">
-            Correct only from what the customer wrote. To change the delivery time, offer windows
-            instead.
-          </p>
           <ValueFields kind={fact.kind} value={value} onChange={setValue} />
           <label>
-            Reason for the correction
+            Why you changed it
             <input
               required
               maxLength={500}
@@ -214,7 +212,7 @@ export function FactReview({
           </label>
           <div className="actions">
             <button className="btn btn-primary btn-small" disabled={busy} type="submit">
-              {busy ? 'Saving…' : 'Confirm correction'}
+              {busy ? 'Saving…' : 'Save and confirm'}
             </button>
             <button
               className="btn btn-ghost btn-small"
@@ -266,38 +264,35 @@ export function ManualFact({
   }
   if (!messages.length) return null;
   return (
-    <details className="manual-form">
-      <summary>
-        <Plus size={16} />
-        Add a fact yourself
-      </summary>
+    <div className="manual-form">
       <form onSubmit={submit} className="manual-body">
         <p className="fine-print">
-          Use this when interpretation is unavailable or misses a detail. Manual facts still need a
-          source quote and a separate confirmation.
+          Copy the customer’s exact words as evidence. The fact goes to “To check” for you to
+          confirm.
         </p>
         {error && (
           <div role="alert" className="notice notice-error">
             {error}
           </div>
         )}
-        <label>
-          Source reply
-          <select
-            value={selected.id}
-            onChange={(e) => {
-              setMessageId(e.target.value);
-              setQuote('');
-            }}
-          >
-            {messages.map((m, i) => (
-              <option key={m.id} value={m.id}>
-                Reply {i + 1} · {m.text.slice(0, 65)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <blockquote className="source-preview">{selected.text}</blockquote>
+        {messages.length > 1 && (
+          <label>
+            Source reply
+            <select
+              value={selected.id}
+              onChange={(e) => {
+                setMessageId(e.target.value);
+                setQuote('');
+              }}
+            >
+              {messages.map((m, i) => (
+                <option key={m.id} value={m.id}>
+                  Reply {i + 1} · {m.text.slice(0, 65)}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <label>
           Fact type
           <select
@@ -318,7 +313,7 @@ export function ManualFact({
         </label>
         <ValueFields kind={kind} value={value} onChange={setValue} />
         <label>
-          Exact supporting words
+          Customer’s exact words
           <textarea
             required
             rows={2}
@@ -344,6 +339,6 @@ export function ManualFact({
           </button>
         </div>
       </form>
-    </details>
+    </div>
   );
 }

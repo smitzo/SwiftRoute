@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Check, Send, X } from 'lucide-react';
+import { Check, Send } from 'lucide-react';
+import { blockingFlags } from '../review/Proposals';
 import { api, clock, errorText, windowLabel } from '../../lib/api';
 import type { Delivery, Fact, Window } from '../../types/delivery';
 
@@ -85,73 +86,15 @@ export function CustomerWindows({
   );
 }
 
-function ShiftBar({ delivery, asked }: { delivery: Delivery; asked: Fact | undefined }) {
-  const { shift_start, shift_end } = delivery.driver;
-  const from = Math.max(0, Math.floor((shift_start - 60) / 60) * 60);
-  const to = Math.min(1440, Math.ceil((shift_end + 120) / 60) * 60);
-  const pos = (m: number) => `${((Math.min(Math.max(m, from), to) - from) / (to - from)) * 100}%`;
-  const span = (a: number, b: number) => ({ left: pos(a), width: `calc(${pos(b)} - ${pos(a)})` });
-  const request = delivery.window_requests.find((w) => w.state === 'pending');
-  const askStart = asked?.value.start_minute;
-  const askEnd = asked?.value.end_minute;
-  const ticks = [];
-  for (let m = from; m <= to; m += 180) ticks.push(m);
-  return (
-    <figure className="shift-bar">
-      <div
-        className="shift-track"
-        role="img"
-        aria-label={`Shift ${windowLabel(shift_start, shift_end)}.${
-          askStart != null ? ` Customer asked from ${clock(askStart)}.` : ''
-        }${request ? ` Customer chose ${windowLabel(request.start_minute, request.end_minute)}.` : ''}`}
-      >
-        <span className="shift-on" style={span(shift_start, shift_end)} />
-        {delivery.accepted_start != null && delivery.accepted_end != null && (
-          <span
-            className="shift-accepted"
-            style={span(delivery.accepted_start, delivery.accepted_end)}
-          />
-        )}
-        {askStart != null && <span className="shift-asked" style={span(askStart, askEnd ?? to)} />}
-        {request && (
-          <span className="shift-chosen" style={span(request.start_minute, request.end_minute)} />
-        )}
-      </div>
-      <div className="shift-scale num" aria-hidden="true">
-        {ticks.map((m) => (
-          <span key={m} style={{ left: pos(m) }}>
-            {String(Math.floor(m / 60)).padStart(2, '0')}
-          </span>
-        ))}
-      </div>
-      <figcaption className="shift-legend">
-        <span>
-          <i className="key key-on" />
-          Shift
-        </span>
-        <span>
-          <i className="key key-accepted" />
-          Accepted
-        </span>
-        {askStart != null && (
-          <span>
-            <i className="key key-asked" />
-            Asked
-          </span>
-        )}
-        {request && (
-          <span>
-            <i className="key key-chosen" />
-            Chosen
-          </span>
-        )}
-      </figcaption>
-    </figure>
-  );
-}
+const fits = (start: number, end: number, d: Delivery) =>
+  d.driver.shift_start <= start && end <= d.driver.shift_end;
 
-export function StaffWindows({
-  delivery,
+/**
+ * One time decision at a time: a customer's chosen window, a time they asked for,
+ * or windows waiting on the customer. Renders nothing when no time needs attention.
+ */
+export function TimeDecision({
+  delivery: d,
   facts,
   token,
   base,
@@ -165,16 +108,16 @@ export function StaffWindows({
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [reason, setReason] = useState('');
-  const pending = delivery.window_requests.filter((w) => w.state === 'pending');
+  const shift = windowLabel(d.driver.shift_start, d.driver.shift_end);
+  const request = d.window_requests.find((w) => w.state === 'pending');
   const asked = [...facts]
     .reverse()
     .find((f) => f.kind === 'delivery_window' && ['proposed', 'invalid'].includes(f.state));
-  async function offer() {
+  async function post(path: string, body: object) {
     setBusy(true);
     setError('');
     try {
-      await api(`${base}/clarification`, token, {});
+      await api(`${base}${path}`, token, body);
       await onChanged();
     } catch (e) {
       setError(errorText(e));
@@ -182,101 +125,119 @@ export function StaffWindows({
       setBusy(false);
     }
   }
-  async function decide(id: string, action: 'accept' | 'decline' | 'follow_up') {
-    setBusy(true);
-    setError('');
-    try {
-      await api(`${base}/windows/${id}`, token, { action, reason });
-      await onChanged();
-      setReason('');
-    } catch (e) {
-      setError(errorText(e));
-    } finally {
-      setBusy(false);
-    }
-  }
-  if (delivery.status === 'delivered') return null;
-  return (
-    <section className="panel" aria-labelledby="window-heading">
-      <div className="panel-heading">
-        <h2 id="window-heading">Delivery time</h2>
-        <span className="counter num">
-          Shift {windowLabel(delivery.driver.shift_start, delivery.driver.shift_end)}
-        </span>
-      </div>
-      <div className="section-body">
-        <ShiftBar delivery={delivery} asked={asked} />
-        {pending.map((w) => (
-          <div className="window-decision" key={w.id}>
-            <div className="window-line">
-              <strong className="num">{windowLabel(w.start_minute, w.end_minute)}</strong>
-              <span>Customer chose</span>
-            </div>
-            <p className="fine-print">
-              The accepted window stays{' '}
-              {windowLabel(delivery.accepted_start, delivery.accepted_end)} until you accept. The
-              stop order does not change.
-            </p>
-            <label>
-              Note <small>optional</small>
-              <input maxLength={400} value={reason} onChange={(e) => setReason(e.target.value)} />
-            </label>
-            <div className="actions">
+  if (d.status === 'delivered') return null;
+  let body: React.ReactNode = null;
+  if (request) {
+    const label = windowLabel(request.start_minute, request.end_minute);
+    const ok = fits(request.start_minute, request.end_minute, d);
+    body = (
+      <>
+        <p>
+          Customer chose <strong className="num">{label}</strong>.{' '}
+          <span className={ok ? 'ok' : 'problem bad'}>
+            {ok ? `Fits the shift (${shift}).` : `Outside the shift (${shift}).`}
+          </span>
+        </p>
+        <div className="actions">
+          <button
+            className="btn btn-primary btn-small"
+            disabled={busy || !ok}
+            onClick={() => void post(`/windows/${request.id}`, { action: 'accept' })}
+          >
+            <Check size={14} />
+            Accept {label}
+          </button>
+          <button
+            className="btn btn-small"
+            disabled={busy}
+            onClick={() => void post(`/windows/${request.id}`, { action: 'follow_up' })}
+          >
+            Not possible
+          </button>
+        </div>
+      </>
+    );
+  } else if (asked) {
+    const { start_minute: s, end_minute: e } = asked.value;
+    const clean = s != null && e != null && !asked.flags.some((f) => blockingFlags.has(f));
+    const reason =
+      s != null && s >= d.driver.shift_end
+        ? `That is after the shift ends (${clock(d.driver.shift_end)}).`
+        : s == null || e == null
+          ? 'There is no exact time to agree.'
+          : clean
+            ? `Fits the shift (${shift}).`
+            : `It doesn’t fit the shift (${shift}).`;
+    body = (
+      <>
+        <p>
+          Customer asked: <q>{asked.quote}</q>{' '}
+          <span className={clean ? 'ok' : 'problem bad'}>{reason}</span>
+        </p>
+        {d.offered_windows.length > 0 && (
+          <p className="muted">
+            Offered on their page:{' '}
+            <span className="num">
+              {d.offered_windows.map((w) => windowLabel(w.start_minute, w.end_minute)).join(', ')}
+            </span>
+            . Waiting for their choice.
+          </p>
+        )}
+        <div className="actions">
+          {clean ? (
+            <button
+              className="btn btn-primary btn-small"
+              disabled={busy}
+              onClick={() => void post(`/facts/${asked.id}`, { action: 'confirm' })}
+            >
+              <Check size={14} />
+              Accept {windowLabel(s, e)}
+            </button>
+          ) : (
+            !d.offered_windows.length && (
               <button
                 className="btn btn-primary btn-small"
                 disabled={busy}
-                onClick={() => void decide(w.id, 'accept')}
+                onClick={() => void post('/clarification', {})}
               >
-                <Check size={14} />
-                Accept {windowLabel(w.start_minute, w.end_minute)}
+                <Send size={14} />
+                Offer times in the shift
               </button>
-              <button
-                className="btn btn-small"
-                disabled={busy}
-                onClick={() => void decide(w.id, 'follow_up')}
-              >
-                Follow up
-              </button>
-              <button
-                className="btn btn-ghost btn-small"
-                disabled={busy}
-                onClick={() => void decide(w.id, 'decline')}
-              >
-                <X size={14} />
-                Decline
-              </button>
-            </div>
-          </div>
-        ))}
-        {delivery.offered_windows.length > 0 && !pending.length && (
-          <div className="window-line">
-            <span className="num">
-              {delivery.offered_windows
-                .map((w) => windowLabel(w.start_minute, w.end_minute))
-                .join(' · ')}
-            </span>
-            <span>Offered on the customer page</span>
-          </div>
-        )}
-        {error && (
-          <div role="alert" className="notice notice-error">
-            {error}
-          </div>
-        )}
-        <div className="actions">
-          <button className="btn btn-small" disabled={busy} onClick={() => void offer()}>
-            <Send size={14} />
-            {busy
-              ? 'Saving…'
-              : delivery.offered_windows.length
-                ? 'Offer windows again'
-                : 'Offer windows in the shift'}
+            )
+          )}
+          <button
+            className="btn btn-ghost btn-small"
+            disabled={busy}
+            onClick={() => void post(`/facts/${asked.id}`, { action: 'reject' })}
+          >
+            Dismiss
           </button>
         </div>
-        <p className="fine-print">
-          Offered windows appear on the customer page. Nothing is sent by WhatsApp or SMS.
-        </p>
-      </div>
+      </>
+    );
+  } else if (d.offered_windows.length > 0) {
+    body = (
+      <p className="muted">
+        Offered on the customer page:{' '}
+        <span className="num">
+          {d.offered_windows.map((w) => windowLabel(w.start_minute, w.end_minute)).join(', ')}
+        </span>
+        . Waiting for their choice.
+      </p>
+    );
+  }
+  if (!body) return null;
+  return (
+    <section className="case-section time-decision" aria-labelledby="time-heading">
+      <h2 id="time-heading" className="label">
+        Delivery time
+      </h2>
+      {body}
+      {error && (
+        <div role="alert" className="notice notice-error">
+          {error}
+        </div>
+      )}
     </section>
   );
 }

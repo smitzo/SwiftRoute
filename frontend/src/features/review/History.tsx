@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { api, errorText } from '../../lib/api';
 import type { CaseEvent } from '../../types/delivery';
@@ -24,6 +24,10 @@ export default function History({ base, token }: { base: string; token: string }
   const [events, setEvents] = useState<CaseEvent[]>([]);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    void refresh();
+    // Load once when history is opened.
+  }, []);
   async function refresh() {
     setBusy(true);
     try {
@@ -36,13 +40,7 @@ export default function History({ base, token }: { base: string; token: string }
     }
   }
   return (
-    <details
-      className="panel history"
-      onToggle={(e) => {
-        if (e.currentTarget.open) void refresh();
-      }}
-    >
-      <summary>Case history</summary>
+    <div className="history">
       <div className="history-body">
         <button className="btn btn-ghost btn-small" disabled={busy} onClick={() => void refresh()}>
           <RefreshCw size={13} />
@@ -76,6 +74,6 @@ export default function History({ base, token }: { base: string; token: string }
         </ol>
         {!events.length && !busy && !error && <p className="muted">No recorded activity yet.</p>}
       </div>
-    </details>
+    </div>
   );
 }

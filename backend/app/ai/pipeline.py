@@ -44,7 +44,10 @@ def is_stalled(message, settings) -> bool:
 
 
 def is_retryable(message, settings) -> bool:
-    return message.ai_state == "manual" or is_stalled(message, settings)
+    # Without a configured model a retry can only fall back to manual again.
+    return settings.ai_configured and (
+        message.ai_state == "manual" or is_stalled(message, settings)
+    )
 
 
 def mark_manual(app, message_id, reason, call_state):

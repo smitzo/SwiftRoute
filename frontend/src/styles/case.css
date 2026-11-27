@@ -1,105 +1,81 @@
-/* Selected case: main column (record, conversation, proposals) and side column. */
-.case-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 300px;
-  gap: 14px;
-  align-items: start;
+/* One case, one column: reply, what to check, the time, what the driver sees, more. */
+.case {
+  max-width: 780px;
 }
-.case-main,
-.case-side {
-  display: grid;
-  gap: 14px;
-  min-width: 0;
-}
-
-.case .case-title {
+.case-head {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: flex-start;
-  gap: 10px 16px;
+  gap: 8px 16px;
+  padding: 16px 18px 14px;
+  border-bottom: 1px solid var(--line);
 }
-.case .case-title h1 {
+.case-head h1 {
   font-size: 1.25rem;
 }
-.case .case-title .muted {
+.case-head .muted {
   font-size: var(--type-small);
 }
-.case .case-meta {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  border: 1px solid var(--line);
-}
-.case .case-meta > div {
-  display: grid;
-  gap: 2px;
-  padding: 9px 12px;
-  border-right: 1px solid var(--line);
-  min-width: 0;
-}
-.case .case-meta > div:last-child {
-  border-right: 0;
-}
-.case .case-meta strong {
+.case-when {
+  margin-top: 6px;
   font-size: var(--type-small);
-  overflow-wrap: anywhere;
+}
+.case-section {
+  display: grid;
+  gap: 10px;
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--line);
+}
+.case > .notice {
+  margin: 12px 18px 0;
 }
 
-/* Original replies with evidence marks */
-.case .thread {
-  display: grid;
-  gap: 10px;
-}
 .case .message {
   display: grid;
-  gap: 10px;
-  padding: 14px 16px;
-  background: var(--sunken);
-  border: 1px solid var(--line);
+  gap: 6px;
 }
-.case .message-meta {
+.case .message + .message {
+  padding-top: 10px;
+  border-top: 1px dashed var(--line);
+}
+.message-meta {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 4px 12px;
+  gap: 10px;
   font-size: var(--type-xs);
   color: var(--muted);
 }
-.case .message-text {
+.message-text {
   max-width: 65ch;
-  font-size: 1rem;
-  line-height: 1.8;
+  font-size: 1.0625rem;
+  line-height: 1.75;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.case mark {
+.message-text mark {
   background: var(--mark);
   color: inherit;
   padding: 1px 2px;
   border-radius: 1px;
   transition: background-color 0.15s;
 }
-.case mark.lit {
+.message-text mark.done {
+  background: var(--ok-soft);
+}
+.message-text mark.lit {
   background: var(--mark-strong);
 }
-.case mark sup {
-  margin-left: 2px;
-  font-size: 0.625rem;
-  font-weight: 500;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
-.case .message-state {
+.message-state {
   font-size: var(--type-xs);
   color: var(--muted);
 }
-.case .message-actions {
+.message-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 6px 16px;
 }
-.case .message-actions:empty {
+.message-actions:empty {
   display: none;
 }
 .inline-field {
@@ -113,44 +89,30 @@
   padding: 3px 8px;
   font-size: 0.8125rem;
 }
-
-/* Paste a reply */
-.case .paste-reply {
-  border-top: 1px solid var(--line);
-  padding-top: 10px;
-}
-.case .paste-reply summary {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  cursor: pointer;
+.manual-hint {
   font-size: var(--type-small);
-  font-weight: 500;
-  color: var(--accent);
+  color: var(--warn);
 }
-.case .paste-form {
+
+.case-more {
+  display: grid;
+  gap: 12px;
+  padding: 10px 12px;
+}
+.case-more .btn.on {
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+.tool {
   display: grid;
   gap: 10px;
-  margin-top: 12px;
+  padding: 4px 6px 8px;
 }
 
-@media (max-width: 1100px) {
-  .case-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .case-side {
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  }
-}
 @media (max-width: 560px) {
-  .case .case-meta {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .case .case-meta > div {
-    border-right: 0;
-    border-bottom: 1px solid var(--line);
-  }
-  .case .case-meta > div:last-child {
-    border-bottom: 0;
+  .case-head,
+  .case-section {
+    padding-left: 14px;
+    padding-right: 14px;
   }
 }
