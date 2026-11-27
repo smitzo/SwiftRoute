@@ -59,31 +59,62 @@ class OpenAIInterpreter:
             if not self.settings.ai_configured:
                 raise InferenceUnavailable("not_configured")
             self.client = openai.OpenAI(
-                api_key=self.settings.openai_api_key,
+                api_key=self.settings.openai_api_key or "not-needed",
+                base_url=self.settings.openai_base_url or None,
                 timeout=self.settings.inference_timeout,
                 max_retries=0,
             )
         started = time.monotonic()
+        messages = [{"role": "system", "content": system}, {"role": "user", "content": context}]
         try:
-            response = self.client.responses.parse(
-                model=self.settings.openai_model,
-                input=[{"role": "system", "content": system}, {"role": "user", "content": context}],
-                text_format=Extraction,
-                # Reasoning models spend part of this budget before answering; an exhausted
-                # budget is reported as "incomplete" rather than silently truncated.
-                max_output_tokens=2400,
-                store=False,
-            )
+            if self.settings.inference_api == "chat":
+                parsed, usage = self._chat(messages)
+            else:
+                parsed, usage = self._responses(messages)
         except (openai.OpenAIError, ValidationError) as exc:
             raise InferenceUnavailable(categorise(exc)) from exc
+        return Interpretation(
+            extraction=parsed,
+            input_tokens=usage[0],
+            output_tokens=usage[1],
+            latency_ms=round((time.monotonic() - started) * 1000),
+        )
+
+    def _responses(self, messages):
+        response = self.client.responses.parse(
+            model=self.settings.openai_model,
+            input=messages,
+            text_format=Extraction,
+            # Reasoning models spend part of this budget before answering; an exhausted
+            # budget is reported as "incomplete" rather than silently truncated.
+            max_output_tokens=2400,
+            store=False,
+        )
         if response.status != "completed":
             raise InferenceUnavailable("incomplete")
         if response.output_parsed is None:
             raise InferenceUnavailable("refusal")
         usage = response.usage
-        return Interpretation(
-            extraction=response.output_parsed,
-            input_tokens=getattr(usage, "input_tokens", 0) or 0,
-            output_tokens=getattr(usage, "output_tokens", 0) or 0,
-            latency_ms=round((time.monotonic() - started) * 1000),
+        return response.output_parsed, (
+            getattr(usage, "input_tokens", 0) or 0,
+            getattr(usage, "output_tokens", 0) or 0,
+        )
+
+    def _chat(self, messages):
+        """Chat Completions structured output: what most OpenAI-compatible servers offer."""
+        completion = self.client.chat.completions.parse(
+            model=self.settings.openai_model,
+            messages=messages,
+            response_format=Extraction,
+            max_tokens=2400,
+        )
+        choice = completion.choices[0]
+        if choice.finish_reason == "length":
+            raise InferenceUnavailable("incomplete")
+        if choice.message.parsed is None:
+            raise InferenceUnavailable("refusal")
+        usage = completion.usage
+        return choice.message.parsed, (
+            getattr(usage, "prompt_tokens", 0) or 0,
+            getattr(usage, "completion_tokens", 0) or 0,
         )

@@ -106,6 +106,7 @@ Process variables take precedence over file values, then defaults apply. Do not 
 | `DATABASE_URL` | Local SQLite by default; durable PostgreSQL in production |
 | `APP_ENV` | `local`, `test` or `production` |
 | `OPENAI_API_KEY`, `OPENAI_MODEL` | Server-only inference; empty values keep manual mode |
+| `OPENAI_BASE_URL`, `INFERENCE_API` | Optional OpenAI-compatible server (for example a local model; key optional) and `responses` (default) or `chat` structured output |
 | `INFERENCE_TIMEOUT` | 20 seconds; positive and at most 60 |
 | `DAILY_CALL_LIMIT`, `RUN_CALL_LIMIT`, `DELIVERY_CALL_LIMIT` | 100 / 6 / 4 attempts; 0 disables interpretation |
 | `DAILY_EXAMPLE_LIMIT` | 200 new examples per UTC day; protects the shared demo database |
