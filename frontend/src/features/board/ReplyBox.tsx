@@ -25,6 +25,8 @@ export default function ReplyBox({
 }) {
   const [text, setText] = useState('');
   const [draft, setDraft] = useState<Draft | null>(null);
+  // A holding answer leaves the message open, so the delivery stays under To approve.
+  const [followUp, setFollowUp] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   async function makeDraft() {
@@ -34,6 +36,7 @@ export default function ReplyBox({
       const next = await api<Draft>(`${base}/messages/${messageId}/draft-reply`, token, {});
       setDraft(next);
       setText(next.reply);
+      setFollowUp(next.needs_staff);
     } catch (e) {
       setError(errorText(e));
     } finally {
@@ -45,7 +48,12 @@ export default function ReplyBox({
     setError('');
     const origin = !draft ? 'staff' : text.trim() === draft.reply.trim() ? 'ai_draft' : 'ai_edited';
     try {
-      await api(`${base}/replies`, token, { text, message_id: messageId, origin });
+      await api(`${base}/replies`, token, {
+        text,
+        message_id: messageId,
+        origin,
+        follow_up: followUp,
+      });
       await onSent();
       onClose();
     } catch (e) {
@@ -79,6 +87,10 @@ export default function ReplyBox({
       {draft && (
         <p className="fine-print">AI draft from this delivery’s record. Check it before sending.</p>
       )}
+      <label className="check-label">
+        <input type="checkbox" checked={followUp} onChange={(e) => setFollowUp(e.target.checked)} />
+        We still need to act on this (keep it under To approve)
+      </label>
       <div className="actions">
         <button
           className="btn btn-primary btn-small"
