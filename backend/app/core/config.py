@@ -41,6 +41,9 @@ class Settings:
     database_url: str = field(default="sqlite:///./.data/swiftroute.db", repr=False)
     openai_api_key: str = field(default="", repr=False)
     openai_model: str = ""
+    # Any OpenAI-compatible server, e.g. a local model on an office computer.
+    openai_base_url: str = ""
+    inference_api: str = "responses"
     inference_timeout: float = 20
     daily_call_limit: int = 100
     run_call_limit: int = 6
@@ -54,6 +57,12 @@ class Settings:
     def __post_init__(self):
         if self.app_env not in {"local", "production", "test"}:
             raise ValueError("APP_ENV must be local, production or test.")
+        if self.inference_api not in {"responses", "chat"}:
+            raise ValueError("INFERENCE_API must be responses or chat.")
+        if self.openai_base_url:
+            parsed = urlsplit(self.openai_base_url)
+            if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+                raise ValueError("OPENAI_BASE_URL must be an http(s) URL.")
         if not self.database_url:
             raise ValueError("DATABASE_URL must not be empty.")
         if not math.isfinite(self.inference_timeout) or not 0 < self.inference_timeout <= 60:
@@ -88,6 +97,8 @@ class Settings:
             database_url=values.get("DATABASE_URL", cls.database_url).strip(),
             openai_api_key=values.get("OPENAI_API_KEY", "").strip(),
             openai_model=values.get("OPENAI_MODEL", "").strip(),
+            openai_base_url=values.get("OPENAI_BASE_URL", "").strip().rstrip("/"),
+            inference_api=values.get("INFERENCE_API", "responses").strip() or "responses",
             inference_timeout=number(values, "INFERENCE_TIMEOUT", "20", float),
             daily_call_limit=number(values, "DAILY_CALL_LIMIT", "100", int),
             run_call_limit=number(values, "RUN_CALL_LIMIT", "6", int),
@@ -106,4 +117,5 @@ class Settings:
 
     @property
     def ai_configured(self) -> bool:
-        return bool(self.openai_api_key and self.openai_model)
+        # A local OpenAI-compatible server usually needs no key.
+        return bool(self.openai_model and (self.openai_api_key or self.openai_base_url))
