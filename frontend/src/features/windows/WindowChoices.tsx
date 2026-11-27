@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CalendarClock, Check, Send, X } from 'lucide-react';
+import { Check, Send, X } from 'lucide-react';
 import { api, clock, errorText, windowLabel } from '../../lib/api';
 import type { Delivery, Fact, Window } from '../../types/delivery';
 
@@ -30,64 +30,51 @@ export function CustomerWindows({
     }
   }
   if (!delivery.clarification && !latest) return null;
+  const status =
+    latest &&
+    (latest.state === 'pending'
+      ? 'Requested. Your current time stays until the team confirms.'
+      : latest.state === 'accepted'
+        ? 'Confirmed by the team.'
+        : latest.state === 'follow_up'
+          ? 'The team will arrange another time with you.'
+          : 'Not available. Please write below what would work.');
   return (
-    <section className="panel window-section">
-      <h2>
-        <CalendarClock size={19} />
-        Let’s find a suitable time
-      </h2>
-      {latest && (
-        <div
-          className={`notice ${latest.state === 'accepted' ? 'notice-success' : 'notice-warning'}`}
-          role="status"
-        >
-          <div>
-            <strong>
-              {windowLabel(latest.start_minute, latest.end_minute)} ·{' '}
-              {latest.state === 'pending'
-                ? 'waiting for staff'
-                : latest.state === 'accepted'
-                  ? 'accepted by staff'
-                  : latest.state === 'follow_up'
-                    ? 'needs another arrangement'
-                    : 'not accepted'}
-            </strong>
-            <p>
-              {latest.state === 'pending'
-                ? 'Your requested window is saved. Your current window stays in place until staff accept the change.'
-                : latest.state === 'accepted'
-                  ? 'Your current delivery window has been updated.'
-                  : 'Please write another message below so staff can agree an alternative.'}
-            </p>
-          </div>
+    <section className="choose" aria-labelledby="choose-heading">
+      <h2 id="choose-heading">Pick a delivery time</h2>
+      {delivery.clarification && <p className="muted">{delivery.clarification}</p>}
+      {delivery.offered_windows.length > 0 && (
+        <div className="choices">
+          {delivery.offered_windows.map((w) => {
+            const chosen =
+              latest?.state === 'pending' &&
+              latest.start_minute === w.start_minute &&
+              latest.end_minute === w.end_minute;
+            return (
+              <button
+                key={w.start_minute}
+                className="choice num"
+                aria-pressed={chosen}
+                disabled={busy}
+                onClick={() => !chosen && void choose(w)}
+              >
+                {windowLabel(w.start_minute, w.end_minute)}
+                {chosen && <Check size={16} />}
+              </button>
+            );
+          })}
         </div>
       )}
+      {latest && (
+        <p className={`choose-status ${latest.state === 'accepted' ? 'ok' : ''}`} role="status">
+          <span className="num">{windowLabel(latest.start_minute, latest.end_minute)}</span> ·{' '}
+          {status}
+        </p>
+      )}
       {delivery.offered_windows.length > 0 && (
-        <>
-          <p className="muted">{delivery.clarification}</p>
-          <div className="window-options">
-            {delivery.offered_windows.map((w) => {
-              const requested =
-                latest?.state === 'pending' &&
-                latest.start_minute === w.start_minute &&
-                latest.end_minute === w.end_minute;
-              return (
-                <button
-                  key={w.start_minute}
-                  className={`window-option ${requested ? 'requested' : ''}`}
-                  disabled={busy || requested}
-                  onClick={() => void choose(w)}
-                >
-                  {windowLabel(w.start_minute, w.end_minute)}
-                  <span>{requested ? 'Requested' : 'Request this window'}</span>
-                </button>
-              );
-            })}
-          </div>
-          <button className="text-button" onClick={onOther}>
-            None of these work for me
-          </button>
-        </>
+        <button className="text-button" onClick={onOther}>
+          None of these work
+        </button>
       )}
       {error && (
         <div role="alert" className="notice notice-error">
