@@ -50,7 +50,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         response = await call_next(request)
         response.headers["Referrer-Policy"] = "no-referrer"
         response.headers["X-Content-Type-Options"] = "nosniff"
-        response.headers["X-Frame-Options"] = "DENY"
+        # The office shows the real customer and driver pages beside it; nobody else may frame.
+        response.headers["X-Frame-Options"] = "SAMEORIGIN"
+        response.headers["Content-Security-Policy"] = "frame-ancestors 'self'"
         if request.url.path.startswith(("/api/", "/health")):
             response.headers["Cache-Control"] = "no-store"
         elif request.url.path in {"/", "/customer", "/operations", "/driver", "/sw.js"}:

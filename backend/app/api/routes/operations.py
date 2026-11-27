@@ -6,7 +6,8 @@ from sqlalchemy import select
 
 from backend.app.api.auth import StaffRun, staff_delivery
 from backend.app.api.dependencies import SessionDep
-from backend.app.db.models import CaseEvent, Delivery, Driver, Fact, Message, WindowRequest
+from backend.app.db.models import CaseEvent, Delivery, Driver
+from backend.app.services.notes import stage
 from backend.app.services.presenters import delivery_view, iso
 from backend.app.services.route import reorder
 
@@ -29,24 +30,6 @@ class CompletionInput(BaseModel):
         return value
 
 
-def has_pending(session, delivery_id):
-    facts = session.scalars(select(Fact).where(Fact.delivery_id == delivery_id)).all()
-    messages = session.scalars(select(Message).where(Message.delivery_id == delivery_id)).all()
-    windows = session.scalar(
-        select(WindowRequest.id).where(
-            WindowRequest.delivery_id == delivery_id, WindowRequest.state == "pending"
-        )
-    )
-    return bool(
-        windows
-        or any(f.state in {"proposed", "invalid"} for f in facts)
-        or any(m.ai_state in {"pending", "processing"} for m in messages)
-        or any(
-            m.handled_at is None and not any(f.message_id == m.id for f in facts) for m in messages
-        )
-    )
-
-
 @router.get("/stops")
 def stops(run: StaffRun, session: SessionDep):
     driver = session.scalar(select(Driver).where(Driver.run_id == run.id))
@@ -55,9 +38,16 @@ def stops(run: StaffRun, session: SessionDep):
         .where(Delivery.run_id == run.id)
         .order_by(Delivery.position, Delivery.reference)
     ).all()
-    rows = [
-        {**delivery_view(session, d), "pending": has_pending(session, d.id)} for d in deliveries
-    ]
+    rows = []
+    for d in deliveries:
+        current = stage(session, d)
+        rows.append(
+            {
+                **delivery_view(session, d),
+                "stage": current,
+                "pending": current == "to_approve",
+            }
+        )
     return {
         "driver_token": driver.access_token,
         "service_date": run.service_date,
