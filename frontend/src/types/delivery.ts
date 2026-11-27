@@ -72,6 +72,7 @@ export type Case = {
 };
 export type Stops = {
   driver_token?: string | null;
+  staff_name?: string | null;
   service_date: string;
   timezone: string;
   driver: Driver;
@@ -81,6 +82,9 @@ export type Stops = {
 export type Example = {
   run_id: string;
   staff_token: string;
+  driver_token?: string;
+  name?: string | null;
+  role?: string | null;
   customer_links: { delivery_id: string; reference: string; token: string }[];
 };
 export type Health = { status: string; synthetic_data: boolean; ai_configured: boolean };
