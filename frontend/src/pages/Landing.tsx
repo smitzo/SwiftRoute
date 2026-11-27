@@ -22,7 +22,12 @@ export default function Landing() {
     <div className="landing">
       <header className="landing-header">
         <Brand />
-        <span className="badge">Synthetic demo</span>
+        <div className="actions">
+          <a className="btn btn-outline btn-small" href="/designs">
+            Compare five UI directions
+          </a>
+          <span className="badge">Synthetic demo</span>
+        </div>
       </header>
       <main className="landing-main">
         <div className="landing-copy">
