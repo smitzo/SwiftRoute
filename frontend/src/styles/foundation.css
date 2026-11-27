@@ -415,3 +415,36 @@ fieldset.unboxed {
 .brand svg {
   flex: none;
 }
+
+/* Demo role switcher, shown only to the visitor who started the example */
+.role-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px 16px;
+  padding-block: 6px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  background: var(--ink);
+  color: var(--surface);
+  font-size: var(--type-xs);
+}
+.role-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+.role-links a {
+  color: var(--surface);
+  opacity: 0.8;
+}
+.role-links strong {
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.nav-user {
+  font-size: var(--type-xs);
+  font-weight: 500;
+}

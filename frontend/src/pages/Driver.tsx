@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ArrowDown, ArrowUp, Check, MapPin } from 'lucide-react';
 import { BrandMark } from '../components/Brand';
 import ConnectionStatus from '../components/ConnectionStatus';
+import RoleBar from '../components/RoleBar';
 import { useCachedRecord } from '../hooks/useCachedRecord';
 import { api, errorText, windowLabel } from '../lib/api';
 import type { DriverRoute, DriverStop } from '../types/delivery';
@@ -144,6 +145,7 @@ export default function Driver({ token }: { token: string }) {
   }
   return (
     <div className="driver-page">
+      <RoleBar role="driver" token={token} />
       <header className="d-header">
         <BrandMark size={20} />
         {data ? (
