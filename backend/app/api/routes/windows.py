@@ -7,7 +7,7 @@ from sqlalchemy import select, update
 from backend.app.api.auth import CustomerDelivery, StaffRun, staff_delivery
 from backend.app.api.dependencies import SessionDep
 from backend.app.db.models import CaseEvent, Driver, Fact, WindowRequest
-from backend.app.services.presenters import delivery_view
+from backend.app.services.presenters import customer_view, delivery_view
 
 router = APIRouter(prefix="/api")
 
@@ -87,7 +87,7 @@ def choose_window(payload: WindowChoice, delivery: CustomerDelivery, session: Se
     ).all()
     for old in pending:
         if (old.start_minute, old.end_minute) == (payload.start_minute, payload.end_minute):
-            return delivery_view(session, delivery)
+            return customer_view(session, delivery)
         old.state = "declined"
     request = WindowRequest(delivery_id=delivery.id, **payload.model_dump())
     session.add(request)
@@ -101,7 +101,7 @@ def choose_window(payload: WindowChoice, delivery: CustomerDelivery, session: Se
         )
     )
     session.commit()
-    return delivery_view(session, delivery)
+    return customer_view(session, delivery)
 
 
 @router.post("/operations/deliveries/{delivery_id}/windows/{request_id}")

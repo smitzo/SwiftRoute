@@ -98,3 +98,44 @@ def delivery_view(session, delivery):
             for w in windows
         ],
     }
+
+
+def customer_view(session, delivery):
+    """What the customer's page shows, and nothing more: no internal IDs, driver shift hours,
+    evidence quotes or interpretation status."""
+    run = session.get(Run, delivery.run_id)
+    requests = session.scalars(
+        select(WindowRequest)
+        .where(WindowRequest.delivery_id == delivery.id)
+        .order_by(WindowRequest.created_at)
+    ).all()
+    from backend.app.services.route import route_progress
+
+    return {
+        "reference": delivery.reference,
+        "customer_name": delivery.customer_name,
+        "address": delivery.address,
+        "neighborhood": delivery.neighborhood,
+        "status": delivery.status,
+        "service_date": run.service_date,
+        "accepted_start": delivery.accepted_start,
+        "accepted_end": delivery.accepted_end,
+        "late": is_late(run, delivery),
+        "driver_note": note_text(session, delivery.id),
+        "clarification": delivery.clarification,
+        "offered_windows": delivery.offered_windows,
+        "window_requests": [
+            {"start_minute": w.start_minute, "end_minute": w.end_minute, "state": w.state}
+            for w in requests
+        ],
+        "progress": route_progress(session, delivery),
+    }
+
+
+def customer_message_view(message):
+    return {
+        "id": message.id,
+        "text": message.text,
+        "source": message.source,
+        "received_at": iso(message.received_at),
+    }

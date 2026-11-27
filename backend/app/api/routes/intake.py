@@ -12,7 +12,12 @@ from backend.app.api.auth import CustomerDelivery, StaffRun, staff_delivery
 from backend.app.api.dependencies import SessionDep
 from backend.app.db.models import CaseEvent, Delivery, Driver, Fact, Message, Run, utcnow
 from backend.app.services.demo_data import sample_replies
-from backend.app.services.presenters import delivery_view, fact_view, iso
+from backend.app.services.presenters import (
+    customer_message_view,
+    delivery_view,
+    fact_view,
+    iso,
+)
 
 router = APIRouter(prefix="/api")
 
@@ -129,7 +134,7 @@ def customer_reply(
         # Acknowledge first; interpretation runs after the response is sent.
         background.add_task(interpret_message, request.app, message.id)
     response.status_code = 200 if duplicate else 201
-    return {**message_view(message), "duplicate": duplicate}
+    return {**customer_message_view(message), "duplicate": duplicate}
 
 
 @router.get("/customer/messages")
@@ -137,7 +142,7 @@ def customer_messages(delivery: CustomerDelivery, session: SessionDep):
     messages = session.scalars(
         select(Message).where(Message.delivery_id == delivery.id).order_by(Message.received_at)
     ).all()
-    return [message_view(message) for message in messages]
+    return [customer_message_view(message) for message in messages]
 
 
 @router.post("/operations/deliveries/{delivery_id}/messages")
