@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, Check, MapPin } from 'lucide-react';
 import { BrandMark } from '../components/Brand';
 import ConnectionStatus from '../components/ConnectionStatus';
@@ -150,26 +150,45 @@ export default function Driver({ token }: { token: string }) {
     }, 15000);
     return () => clearInterval(timer);
   }, [refresh, online]);
+  // Always work on the stored queue, never a snapshot: a delivery queued while another is
+  // being sent must survive that send.
+  const latest = useCallback(() => readLocal<Queued[]>(queueKey, []), [queueKey]);
+  const enqueue = useCallback(
+    (item: Queued) => saveQueue([...latest().filter((q) => q.id !== item.id), item]),
+    [latest, saveQueue],
+  );
+  const dequeue = useCallback(
+    (id: string) => saveQueue(latest().filter((q) => q.id !== id)),
+    [latest, saveQueue],
+  );
+  const syncing = useRef(false);
   const flush = useCallback(async () => {
-    let pending = readLocal<Queued[]>(queueKey, []);
-    for (const item of [...pending]) {
-      try {
-        saveFresh(
-          await api<DriverRoute>(`/api/driver/deliveries/${item.id}/delivered`, token, {
-            note: item.note,
-            delivered_at: item.at,
-          }),
-        );
-        pending = pending.filter((q) => q.id !== item.id);
-        saveQueue(pending);
-      } catch (e) {
-        if (worthRetrying(e)) return; // not accepted yet; keep it and try again later
-        pending = pending.filter((q) => q.id !== item.id);
-        saveQueue(pending);
-        setError(errorText(e));
+    if (syncing.current) return; // one sync at a time
+    syncing.current = true;
+    try {
+      const tried = new Set<string>();
+      for (;;) {
+        const item = latest().find((q) => !tried.has(q.id));
+        if (!item) break;
+        tried.add(item.id);
+        try {
+          saveFresh(
+            await api<DriverRoute>(`/api/driver/deliveries/${item.id}/delivered`, token, {
+              note: item.note,
+              delivered_at: item.at,
+            }),
+          );
+          dequeue(item.id);
+        } catch (e) {
+          if (worthRetrying(e)) break; // not accepted yet; keep everything and retry later
+          dequeue(item.id);
+          setError(errorText(e));
+        }
       }
+    } finally {
+      syncing.current = false;
     }
-  }, [queueKey, saveFresh, saveQueue, token]);
+  }, [latest, dequeue, saveFresh, token]);
   useEffect(() => {
     if (online && queue.length) void flush();
   }, [online, queue.length, flush]);
@@ -183,7 +202,7 @@ export default function Driver({ token }: { token: string }) {
   async function delivered(stop: DriverStop, note: string) {
     const item = { id: stop.id, note, at: new Date().toISOString() };
     if (!navigator.onLine) {
-      saveQueue([...queue.filter((q) => q.id !== stop.id), item]);
+      enqueue(item);
       return;
     }
     setBusy(true);
@@ -196,7 +215,7 @@ export default function Driver({ token }: { token: string }) {
         }),
       );
     } catch (e) {
-      if (worthRetrying(e)) saveQueue([...queue.filter((q) => q.id !== stop.id), item]);
+      if (worthRetrying(e)) enqueue(item);
       else setError(errorText(e));
     } finally {
       setBusy(false);
