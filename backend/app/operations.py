@@ -8,6 +8,7 @@ from .access import StaffRun, staff_delivery
 from .dependencies import SessionDep
 from .models import CaseEvent, Delivery, Driver, Fact, Message, WindowRequest
 from .views import delivery_view
+from .views import iso
 
 router = APIRouter(prefix="/api/operations")
 
@@ -115,3 +116,20 @@ def complete(delivery_id: str, payload: CompletionInput, run: StaffRun, session:
         )
         session.commit()
     return delivery_view(session, delivery)
+
+
+@router.get("/deliveries/{delivery_id}/history")
+def history(delivery_id: str, run: StaffRun, session: SessionDep):
+    staff_delivery(delivery_id, run, session)
+    events = session.scalars(
+        select(CaseEvent)
+        .where(
+            CaseEvent.run_id == run.id,
+            (CaseEvent.delivery_id == delivery_id) | (CaseEvent.delivery_id.is_(None)),
+        )
+        .order_by(CaseEvent.created_at, CaseEvent.id)
+    ).all()
+    return [
+        {"id": e.id, "kind": e.kind, "payload": e.payload, "created_at": iso(e.created_at)}
+        for e in events
+    ]

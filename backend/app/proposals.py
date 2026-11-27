@@ -61,7 +61,8 @@ def field_flags(kind, value, quote, message, driver, run, uncertain=False):
     if kind == "receiver":
         if re.search(r"\b(if|unless)\b|only when", lower) and not value.get("condition"):
             flags.append("missing_receiver_condition")
-        if "sign" in value.get("label", "").casefold() and "sign" not in lower:
+        wording = " ".join(str(value.get(k) or "") for k in ("label", "receiver", "condition"))
+        if "sign" in wording.casefold() and "sign" not in lower:
             flags.append("unsupported_signature")
     if kind == "contact_preference":
         if not re.search(r"\b(text|message|sms|whatsapp|call)\b", lower):
