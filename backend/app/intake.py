@@ -1,0 +1,100 @@
+from typing import Annotated
+
+from fastapi import APIRouter, HTTPException, Response
+from pydantic import BaseModel, Field, field_validator
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+
+from .access import CustomerDelivery
+from .dependencies import SessionDep
+from .models import CaseEvent, Message, utcnow
+from .views import iso
+
+router = APIRouter(prefix="/api")
+
+
+class ReplyInput(BaseModel):
+    submission_id: Annotated[str, Field(min_length=8, max_length=64, pattern=r"^[a-zA-Z0-9_-]+$")]
+    text: Annotated[str, Field(min_length=1, max_length=2000)]
+
+    @field_validator("text")
+    @classmethod
+    def nonblank(cls, value):
+        if not value.strip():
+            raise ValueError("Please write a reply.")
+        return value
+
+
+def message_view(message):
+    return {
+        "id": message.id,
+        "text": message.text,
+        "source": message.source,
+        "received_at": iso(message.received_at),
+        "original_sent_at": iso(message.original_sent_at),
+        "ai_state": message.ai_state,
+        "ai_detail": message.ai_detail,
+    }
+
+
+def save_reply(session, delivery, payload, source="customer", original_sent_at=None):
+    if delivery.status == "delivered":
+        raise HTTPException(409, "This delivery is complete; the reply cannot change it.")
+
+    def existing():
+        return session.scalar(
+            select(Message).where(
+                Message.delivery_id == delivery.id, Message.submission_id == payload.submission_id
+            )
+        )
+
+    message = existing()
+    if message is None:
+        now = utcnow()
+        message = Message(
+            delivery_id=delivery.id,
+            submission_id=payload.submission_id,
+            text=payload.text,
+            source=source,
+            received_at=now,
+            original_sent_at=now if source == "customer" else original_sent_at,
+        )
+        session.add(message)
+        try:
+            session.flush()
+        except IntegrityError:
+            session.rollback()
+            message = existing()
+            if message is None:
+                raise
+        else:
+            session.add(
+                CaseEvent(
+                    run_id=delivery.run_id,
+                    delivery_id=delivery.id,
+                    kind="reply_received",
+                    payload={"message_id": message.id, "source": source},
+                )
+            )
+            session.commit()
+            return message, False
+    if message.text != payload.text or message.source != source:
+        raise HTTPException(409, "Submission ID already belongs to a different reply.")
+    return message, True
+
+
+@router.post("/customer/messages")
+def customer_reply(
+    payload: ReplyInput, delivery: CustomerDelivery, session: SessionDep, response: Response
+):
+    message, duplicate = save_reply(session, delivery, payload)
+    response.status_code = 200 if duplicate else 201
+    return {**message_view(message), "duplicate": duplicate}
+
+
+@router.get("/customer/messages")
+def customer_messages(delivery: CustomerDelivery, session: SessionDep):
+    messages = session.scalars(
+        select(Message).where(Message.delivery_id == delivery.id).order_by(Message.received_at)
+    ).all()
+    return [message_view(message) for message in messages]
