@@ -55,6 +55,7 @@ def delivery_view(session, delivery):
         "service_date": run.service_date,
         "timezone": run.timezone,
         "driver": {
+            "id": driver.id,
             "name": driver.name,
             "city": driver.city,
             "shift_start": driver.shift_start,

@@ -19,6 +19,7 @@ export default function ListView({
             <th>Ref</th>
             <th>Customer</th>
             <th>Area</th>
+            <th>Driver</th>
             <th>Driver’s note</th>
           </tr>
         </thead>
@@ -28,7 +29,7 @@ export default function ListView({
           return (
             <tbody key={stage.id}>
               <tr className="group-row">
-                <th colSpan={5} scope="rowgroup">
+                <th colSpan={6} scope="rowgroup">
                   {stage.label} <span>({rows.length})</span>
                 </th>
               </tr>
@@ -50,7 +51,10 @@ export default function ListView({
                   <td>
                     <strong>{d.customer_name}</strong>
                   </td>
-                  <td>{d.neighborhood}</td>
+                  <td>
+                    {d.neighborhood}, {d.driver.city}
+                  </td>
+                  <td>{d.driver.name}</td>
                   <td className="note-cell">{d.driver_note || '—'}</td>
                 </tr>
               ))}

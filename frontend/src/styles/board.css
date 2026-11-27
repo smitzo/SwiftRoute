@@ -445,3 +445,10 @@ table.list {
     justify-self: center;
   }
 }
+
+.filter-select {
+  width: auto;
+  min-height: 30px;
+  padding: 3px 8px;
+  font-size: var(--type-small);
+}

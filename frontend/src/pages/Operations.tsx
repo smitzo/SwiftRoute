@@ -24,6 +24,8 @@ export default function Operations({ token }: { token: string }) {
   const [view, setView] = useState<'kanban' | 'list'>('kanban');
   const [query, setQuery] = useState('');
   const [todoOnly, setTodoOnly] = useState(false);
+  const [city, setCity] = useState('');
+  const [driverId, setDriverId] = useState('');
   const [phones, setPhones] = useState(() => window.innerWidth >= 1280);
   const refresh = useCallback(async () => {
     setError('');
@@ -79,7 +81,9 @@ export default function Operations({ token }: { token: string }) {
         `${d.customer_name} ${d.reference} ${d.neighborhood} ${d.address}`
           .toLowerCase()
           .includes(q)) &&
-      (!todoOnly || stageOf(d) === 'to_approve'),
+      (!todoOnly || stageOf(d) === 'to_approve') &&
+      (!city || d.driver.city === city) &&
+      (!driverId || d.driver.id === driverId),
   );
   function step(by: number) {
     const list = shown.length ? shown : all;
@@ -206,6 +210,37 @@ export default function Operations({ token }: { token: string }) {
                 aria-label="Search deliveries"
               />
             </div>
+            <select
+              className="filter-select"
+              value={city}
+              aria-label="City"
+              onChange={(e) => {
+                setCity(e.target.value);
+                setDriverId('');
+              }}
+            >
+              <option value="">All cities</option>
+              {[...new Set((data.drivers ?? []).map((d) => d.city))].map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+            <select
+              className="filter-select"
+              value={driverId}
+              aria-label="Driver"
+              onChange={(e) => setDriverId(e.target.value)}
+            >
+              <option value="">All drivers</option>
+              {(data.drivers ?? [])
+                .filter((d) => !city || d.city === city)
+                .map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.name} · {d.city}
+                  </option>
+                ))}
+            </select>
             <button
               className="btn btn-small btn-toggle"
               aria-pressed={todoOnly}
@@ -295,7 +330,7 @@ export default function Operations({ token }: { token: string }) {
                   <p className="muted">No deliveries match. Clear the search or the filter.</p>
                 )}
                 {view === 'kanban' ? (
-                  <Board deliveries={shown} driver={data.driver.name} onOpen={setOpen} />
+                  <Board deliveries={shown} onOpen={setOpen} />
                 ) : (
                   <ListView deliveries={shown} onOpen={setOpen} />
                 )}
@@ -306,7 +341,10 @@ export default function Operations({ token }: { token: string }) {
           <DemoPhones
             token={token}
             deliveryId={current?.id ?? (all.find((d) => d.reference === 'SR-142') ?? all[0]).id}
-            driverToken={data.driver_token}
+            driverToken={
+              (current && data.drivers?.find((d) => d.id === current.driver.id)?.token) ||
+              data.driver_token
+            }
           />
         )}
       </div>
