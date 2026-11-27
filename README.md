@@ -121,6 +121,7 @@ Process variables take precedence over file values, then defaults apply. Do not 
 | `INFERENCE_TIMEOUT` | 20 seconds; positive and at most 60 |
 | `DAILY_CALL_LIMIT`, `RUN_CALL_LIMIT`, `DELIVERY_CALL_LIMIT` | 100 / 6 / 4 attempts; 0 disables interpretation |
 | `DAILY_EXAMPLE_LIMIT` | 200 new examples per UTC day; protects the shared demo database |
+| `LIVE_EXAMPLE_CLOCK` | `true`: a new example day starts in progress at the current local time (earlier stops delivered, one per route left running late, demo stops moved ahead). Tests use fixed times |
 | `ALLOWED_ORIGINS` | Development frontend origins, comma separated |
 | `VITE_API_BASE_URL` | Public browser API origin; empty for same-origin requests |
 | `SWIFTROUTE_API_TARGET` | Vite proxy target; default `http://127.0.0.1:8017` |

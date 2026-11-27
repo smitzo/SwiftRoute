@@ -116,6 +116,38 @@ export default function Customer({ token }: { token: string }) {
               <span className="muted">
                 {delivery.address} · {delivery.neighborhood}
               </span>
+              {delivery.status !== 'delivered' && delivery.progress?.stop && (
+                <div className="progress" aria-label="Where your parcel is">
+                  <ol className="progress-track" aria-hidden="true">
+                    {Array.from({ length: delivery.progress.total }, (_, i) => (
+                      <li
+                        key={i}
+                        className={
+                          i < delivery.progress!.delivered
+                            ? 'done'
+                            : i + 1 === delivery.progress!.stop
+                              ? 'you'
+                              : ''
+                        }
+                      />
+                    ))}
+                  </ol>
+                  <p>
+                    {delivery.progress.ahead === 0
+                      ? 'You’re the driver’s next stop.'
+                      : `${delivery.progress.ahead} stop${delivery.progress.ahead === 1 ? '' : 's'} before yours.`}{' '}
+                    <span className="muted num">
+                      Stop {delivery.progress.stop} of {delivery.progress.total} ·{' '}
+                      {delivery.progress.delivered} delivered today
+                    </span>
+                  </p>
+                  {delivery.late && (
+                    <p className="late-note">
+                      Running behind your window. Your parcel is still on today’s route.
+                    </p>
+                  )}
+                </div>
+              )}
               {delivery.driver_note && (
                 <div className="slip-note">
                   <span className="label">The driver has these instructions</span>

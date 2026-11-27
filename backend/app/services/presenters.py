@@ -1,4 +1,5 @@
-from datetime import timezone
+from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
 
@@ -29,6 +30,17 @@ def fact_view(fact):
     }
 
 
+def is_late(run, delivery, now=None) -> bool:
+    """Not delivered and its accepted window has ended, in the example's local time."""
+    if delivery.status == "delivered" or delivery.accepted_end is None:
+        return False
+    now = now or datetime.now(ZoneInfo(run.timezone))
+    today = now.date().isoformat()
+    if today != run.service_date:
+        return today > run.service_date
+    return now.hour * 60 + now.minute > delivery.accepted_end
+
+
 def delivery_view(session, delivery):
     driver = session.get(Driver, delivery.driver_id)
     run = session.get(Run, delivery.run_id)
@@ -47,6 +59,7 @@ def delivery_view(session, delivery):
         "address": delivery.address,
         "neighborhood": delivery.neighborhood,
         "status": delivery.status,
+        "late": is_late(run, delivery),
         "planned_start": delivery.planned_start,
         "planned_end": delivery.planned_end,
         "accepted_start": delivery.accepted_start,

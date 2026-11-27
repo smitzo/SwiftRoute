@@ -207,6 +207,11 @@
   background: var(--warn-soft);
   color: var(--warn);
 }
+.pill.bad {
+  border-color: transparent;
+  background: var(--bad-soft);
+  color: var(--bad);
+}
 .pill.ok {
   border-color: transparent;
   background: var(--accent-soft);

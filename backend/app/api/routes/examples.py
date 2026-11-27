@@ -43,4 +43,12 @@ def start_example(
             429, "Today's demo examples are used up. Please use an existing link or try tomorrow."
         )
     payload = payload or ExampleInput()
-    return create_demo(session, payload.name, payload.role)
+    settings = request.app.state.settings
+    now = None
+    if settings.live_example_clock:
+        from zoneinfo import ZoneInfo
+
+        from backend.app.services.demo_data import example_day
+
+        now = datetime.now(ZoneInfo(example_day()["timezone"]))
+    return create_demo(session, payload.name, payload.role, now)
