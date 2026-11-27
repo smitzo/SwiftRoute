@@ -4,6 +4,18 @@ Get the customer's answer without a phone call, and put only confirmed facts in 
 
 A small delivery desk for a fictional logistics operation. Customers reply naturally through a delivery link, or staff paste a reply from an existing channel. OpenAI proposes separate facts with exact source quotes. Staff confirm individual facts; drivers see only accepted instructions and retain control of their stop order. All example records are synthetic.
 
+## Compare five UI directions
+
+Open **http://localhost:8017/designs** for the comparison gallery. Each direction has a distinct layout and matching operations/customer screens:
+
+- `/designs/ledger`: Dispatch Ledger — Brutalist Editorial / Industrial
+- `/designs/signal`: Swiss Signal — Swiss / International
+- `/designs/night`: Night Shift — Dark Cinematic / Industrial
+- `/designs/field`: Field Notes — Japanese Minimalism / Editorial
+- `/designs/board`: Route Board — Bauhaus / Flat Design
+
+Try selecting a stop, confirming or rejecting a sample fact, moving a stop, and offering a time before switching to the customer view. These are explicitly labelled fictional design previews with local state: no provider calls, live delivery writes, or fabricated interpretation of edited messages. Fonts are bundled locally. The actual workflow stays on its existing routes until a final design is selected.
+
 ## Source layout
 
 ```text
