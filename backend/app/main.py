@@ -3,6 +3,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from .access import router as access_router
 from .config import Settings
 from .database import make_engine, make_sessions, migrate
 from .demo import router as demo_router
@@ -23,6 +24,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.engine = engine
     app.state.sessions = make_sessions(engine)
     app.include_router(demo_router)
+    app.include_router(access_router)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=list(settings.allowed_origins),
