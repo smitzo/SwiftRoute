@@ -27,6 +27,7 @@ BLOCKING = {
     "unsupported_signature",
     "unsupported_contact_preference",
     "ambiguous_time",
+    "unresolved_date",
 }
 
 

@@ -1,5 +1,6 @@
 import re
-from datetime import date
+from datetime import date, timezone
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
 
@@ -19,7 +20,9 @@ BLOCKING_FLAGS = {
     "unsupported_signature",
     "unsupported_contact_preference",
     "ambiguous_time",
+    "unresolved_date",
 }
+SAME_DAY_WORDS = {"today", "tonight", "aaj"}
 CLOCK = re.compile(r"^(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm|a\.m\.?|p\.m\.?)?$")
 CLOCK_NOISE = re.compile(
     r"\b(o'?clock|baje|bje|hrs|hours|ish|after|before|till|until|by|from|around|about)\b|~"
@@ -78,6 +81,17 @@ CALL_RESTRICTION = re.compile(
 )
 
 
+def same_day(word, message, run):
+    """Whether a relative word ("today") refers to the delivery day, judged by when it was sent."""
+    if word.casefold() not in SAME_DAY_WORDS or message.original_sent_at is None:
+        return False
+    sent = message.original_sent_at
+    if sent.tzinfo is None:
+        sent = sent.replace(tzinfo=timezone.utc)
+    local = sent.astimezone(ZoneInfo(getattr(run, "timezone", None) or "UTC"))
+    return local.date().isoformat() == run.service_date
+
+
 def field_flags(kind, value, quote, message, driver, run, uncertain=False):
     flags = []
     lower = quote.casefold().translate(APOSTROPHES)
@@ -108,8 +122,13 @@ def field_flags(kind, value, quote, message, driver, run, uncertain=False):
                 if day != run.service_date:
                     flags.append("different_service_date")
         # Only the quoted evidence decides whether this fact depends on a relative day.
-        if RELATIVE_DAY.search(quote) and message.original_sent_at is None:
+        relative = RELATIVE_DAY.search(quote)
+        if relative and message.original_sent_at is None:
             flags.append("missing_original_time")
+        if relative and not day and not same_day(relative.group(1), message, run):
+            # "Tomorrow" or "kal" with no worked-out date must never become today's time,
+            # even after the send time is known.
+            flags.append("unresolved_date")
     if kind == "call_availability":
         mode = value.get("mode")
         needs_start = mode in {

@@ -55,3 +55,32 @@ def test_holding_reply_keeps_the_delivery_open_until_answered(client):
         json={"text": "The address cannot be changed today, sorry.", "message_id": message["id"]},
     )
     assert stage_of(client, staff, link["delivery_id"]) == "ready"
+
+
+def test_holding_reply_keeps_work_open_even_after_facts_are_confirmed(client):
+    _, staff, link, _, message = setup(client)
+    base = f"/api/operations/deliveries/{link['delivery_id']}"
+    fact = client.post(
+        base + "/manual-facts",
+        headers=staff,
+        json={
+            "message_id": message["id"],
+            "kind": "entrance",
+            "value": {"label": "Ask at the address desk"},
+            "quote": "Can I change the address?",
+        },
+    ).json()
+    client.post(base + f"/facts/{fact['id']}", headers=staff, json={"action": "confirm"})
+    assert stage_of(client, staff, link["delivery_id"]) == "ready"
+    client.post(
+        base + "/replies",
+        headers=staff,
+        json={"text": "We'll check and come back.", "message_id": message["id"], "follow_up": True},
+    )
+    assert stage_of(client, staff, link["delivery_id"]) == "to_approve"
+    client.post(
+        base + "/replies",
+        headers=staff,
+        json={"text": "Done: the address is updated.", "message_id": message["id"]},
+    )
+    assert stage_of(client, staff, link["delivery_id"]) == "ready"

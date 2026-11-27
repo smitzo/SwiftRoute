@@ -74,13 +74,25 @@ def stage(session, delivery) -> str:
     written = [
         aware(line.created_at) for line in note_lines(session, delivery.id) if line.fact_id is None
     ]
-    # A reply that answers a message handles it; a holding reply ("we'll check") does not.
-    answered = set(
-        session.scalars(
-            select(TeamReply.message_id).where(
-                TeamReply.delivery_id == delivery.id, TeamReply.follow_up.is_(False)
-            )
-        ).all()
+    # The latest reply to each message decides: an answer handles it, while a holding reply
+    # ("we'll check and get back to you") is outstanding work even if the message has facts.
+    latest_reply = {}
+    for reply in session.scalars(
+        select(TeamReply)
+        .where(TeamReply.delivery_id == delivery.id, TeamReply.message_id.is_not(None))
+        .order_by(TeamReply.sent_at)
+    ):
+        latest_reply[reply.message_id] = reply
+    answered = {mid for mid, reply in latest_reply.items() if not reply.follow_up}
+    by_id = {m.id: m for m in messages}
+    follow_ups = any(
+        reply.follow_up
+        and not (
+            by_id.get(mid)
+            and by_id[mid].handled_at
+            and aware(by_id[mid].handled_at) > aware(reply.sent_at)
+        )
+        for mid, reply in latest_reply.items()
     )
     unresolved = any(
         m.ai_state in {"pending", "processing"}
@@ -92,7 +104,7 @@ def stage(session, delivery) -> str:
         )
         for m in messages
     )
-    if request or open_facts or unresolved:
+    if request or open_facts or unresolved or follow_ups:
         return "to_approve"
     if offered:
         return "waiting_customer"
