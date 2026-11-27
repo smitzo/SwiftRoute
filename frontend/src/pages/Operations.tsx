@@ -4,6 +4,7 @@ import { BrandMark } from '../components/Brand';
 import ConnectionStatus from '../components/ConnectionStatus';
 import Board from '../features/board/Board';
 import DeliveryForm from '../features/board/DeliveryForm';
+import DemoPhones from '../features/board/DemoPhones';
 import ListView from '../features/board/ListView';
 import { stageOf } from '../features/board/stages';
 import { api, driverLink, errorText } from '../lib/api';
@@ -22,6 +23,7 @@ export default function Operations({ token }: { token: string }) {
   const [view, setView] = useState<'kanban' | 'list'>('kanban');
   const [query, setQuery] = useState('');
   const [todoOnly, setTodoOnly] = useState(false);
+  const [phones, setPhones] = useState(() => window.innerWidth >= 1280);
   const refresh = useCallback(async () => {
     setError('');
     try {
@@ -132,6 +134,13 @@ export default function Operations({ token }: { token: string }) {
               <ArrowUpRight size={14} />
             </a>
           )}
+          <button
+            className="btn btn-small btn-toggle"
+            aria-pressed={phones}
+            onClick={() => setPhones(!phones)}
+          >
+            Phones
+          </button>
           <a className="btn btn-ghost btn-small" href="/">
             New example
           </a>
@@ -232,50 +241,72 @@ export default function Operations({ token }: { token: string }) {
         )}
       </div>
 
-      <main className="view">
-        {demoNote && (
-          <p className="demo-note" role="status">
-            {demoNote}
-          </p>
-        )}
-        {error && (
-          <div className="notice notice-error" role="alert">
-            {error}
-          </div>
-        )}
-        {!data && !error && (
-          <p className="loading" role="status">
-            Opening today’s deliveries…
-          </p>
-        )}
-        {data &&
-          (current ? (
-            readyToWrite ? (
-              <DeliveryForm
-                key={current.id}
-                token={token}
-                deliveryId={current.id}
-                stage={stageOf(current)}
-                onChanged={refresh}
-              />
-            ) : (
-              <p className="notice notice-warning">
-                Reconnect and refresh to work on this delivery.
-              </p>
-            )
-          ) : (
-            <>
-              {shown.length === 0 && (
-                <p className="muted">No deliveries match. Clear the search or the filter.</p>
-              )}
-              {view === 'kanban' ? (
-                <Board deliveries={shown} driver={data.driver.name} onOpen={setOpen} />
+      <div className={`workspace ${phones ? 'with-phones' : ''}`}>
+        <main className="view">
+          {data && !current && (
+            <ol className="guide" aria-label="Try it">
+              <li>
+                <b>1</b> Reply as the customer on their phone, or press Test demo
+              </li>
+              <li>
+                <b>2</b> Open the card under To approve and tap ✓ on what the driver needs
+              </li>
+              <li>
+                <b>3</b> Switch to the driver’s phone to see the note
+              </li>
+            </ol>
+          )}
+          {demoNote && (
+            <p className="demo-note" role="status">
+              {demoNote}
+            </p>
+          )}
+          {error && (
+            <div className="notice notice-error" role="alert">
+              {error}
+            </div>
+          )}
+          {!data && !error && (
+            <p className="loading" role="status">
+              Opening today’s deliveries…
+            </p>
+          )}
+          {data &&
+            (current ? (
+              readyToWrite ? (
+                <DeliveryForm
+                  key={current.id}
+                  token={token}
+                  deliveryId={current.id}
+                  stage={stageOf(current)}
+                  onChanged={refresh}
+                />
               ) : (
-                <ListView deliveries={shown} onOpen={setOpen} />
-              )}
-            </>
-          ))}
-      </main>
+                <p className="notice notice-warning">
+                  Reconnect and refresh to work on this delivery.
+                </p>
+              )
+            ) : (
+              <>
+                {shown.length === 0 && (
+                  <p className="muted">No deliveries match. Clear the search or the filter.</p>
+                )}
+                {view === 'kanban' ? (
+                  <Board deliveries={shown} driver={data.driver.name} onOpen={setOpen} />
+                ) : (
+                  <ListView deliveries={shown} onOpen={setOpen} />
+                )}
+              </>
+            ))}
+        </main>
+        {phones && data && all.length > 0 && (
+          <DemoPhones
+            token={token}
+            deliveryId={current?.id ?? (all.find((d) => d.reference === 'SR-142') ?? all[0]).id}
+            driverToken={data.driver_token}
+          />
+        )}
+      </div>
     </div>
   );
 }

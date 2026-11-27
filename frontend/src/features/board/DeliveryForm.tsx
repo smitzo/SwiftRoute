@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Check, X } from 'lucide-react';
 import { api, clock, errorText, windowLabel } from '../../lib/api';
 import type { Case, Fact, Stage } from '../../types/delivery';
-import { blockingFlags, problemOf } from '../review/Proposals';
+import { blockingFlags, problemOf } from './flags';
 import { Chatter } from './Chatter';
 import { STAGES } from './stages';
 
