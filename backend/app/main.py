@@ -1,7 +1,10 @@
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from .access import router as access_router
 from .ai import OpenAIInterpreter
@@ -15,6 +18,10 @@ from .windows import router as windows_router
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or Settings.from_env()
+    if settings.app_env == "production" and settings.database_url.startswith("sqlite"):
+        raise RuntimeError(
+            "Production requires a durable DATABASE_URL; hosted SQLite is ephemeral."
+        )
     engine = make_engine(settings.database_url)
 
     @asynccontextmanager
@@ -33,6 +40,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(intake_router)
     app.include_router(operations_router)
     app.include_router(windows_router)
+
+    @app.middleware("http")
+    async def response_headers(request, call_next):
+        response = await call_next(request)
+        response.headers["Referrer-Policy"] = "no-referrer"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["X-Frame-Options"] = "DENY"
+        if request.url.path.startswith(("/api/", "/health")):
+            response.headers["Cache-Control"] = "no-store"
+        return response
+
     app.add_middleware(
         CORSMiddleware,
         allow_origins=list(settings.allowed_origins),
@@ -43,6 +61,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.get("/health")
     def health() -> dict:
         return {"status": "ok", "synthetic_data": True, "ai_configured": settings.ai_configured}
+
+    frontend = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+    if (frontend / "index.html").is_file():
+
+        @app.get("/operations", include_in_schema=False)
+        @app.get("/customer", include_in_schema=False)
+        def frontend_page():
+            return FileResponse(frontend / "index.html")
+
+        app.mount("/", StaticFiles(directory=frontend, html=True), name="frontend")
 
     return app
 

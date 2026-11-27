@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: swiftroute
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_MODEL
+        sync: false
+      - key: DAILY_CALL_LIMIT
+        value: "30"
+      - key: RUN_CALL_LIMIT
+        value: "12"
+      - key: DELIVERY_CALL_LIMIT
+        value: "4"
