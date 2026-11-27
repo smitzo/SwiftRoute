@@ -6,7 +6,13 @@ A small delivery desk for a fictional logistics operation. Customers reply natur
 
 ## Interface
 
-One light interface for staff and customers. Staff work in a desk: a stop list, the selected case with the customer's reply (each proposed fact is highlighted where it was quoted), and a side column showing what the driver will see and whether the requested time fits the shift. Colour is kept for state: green for confirmed, amber for needs a look, red for blocks confirmation. The customer page is a single phone-width form. Fonts are bundled locally, so the interface works without external requests.
+Three pages, one job each, in a single light theme:
+
+- **Dispatch desk** (`/operations`, staff link): stops that need staff come first. A case reads top to bottom: the customer's reply with the quoted words highlighted, the facts still to check (confirm, edit or reject), one delivery-time decision when a time needs agreeing, and what the driver will see. Pasting a WhatsApp/SMS reply, adding a fact, copying the customer link and the history sit under one "More" row.
+- **Driver page** (`/driver`, driver link): today's stops in the driver's order with confirmed instructions only, a Delivered button with an optional note, and move up/down. The last loaded route stays readable offline.
+- **Customer page** (`/customer`, one link per delivery): the delivery slip, offered times as buttons, and one box to reply in their own words.
+
+Colour is kept for state: green for confirmed, amber for needs a look, red for blocks confirmation. Fonts are bundled locally.
 
 ## Source layout
 
@@ -23,8 +29,8 @@ backend/
   tests/          # Existing backend regressions
 frontend/
   src/
-    pages/        # Entry, customer and operations screens
-    features/     # Review, driver list and window clarification
+    pages/        # Entry, dispatch desk, driver and customer pages
+    features/     # Case review, stop list and delivery-time decisions
     components/   # Shared branding and status/empty states
     hooks/        # Browser state and cached records
     lib/          # HTTP, storage and formatting helpers
@@ -41,7 +47,7 @@ Requires Docker Compose. From the repository root:
 docker compose up --build --detach
 ```
 
-Open **http://localhost:8017** and choose **Open the delivery desk**. This creates eight fictional stops. Open a stop's **Customer page** in another window, submit a natural reply, then return to the desk to review it. Updates refresh periodically. **Driver stop list** shows confirmed notes and manual ordering. A delivery can only be completed through explicit driver-confirmation evidence.
+Open **http://localhost:8017** and choose **Open the delivery desk**. This creates eight fictional stops. From the desk, open **Customer page** for a stop and **Driver page** in other windows. Reply as the customer, confirm the facts on the desk, and watch them appear on the driver's page. Pages refresh periodically. Only the driver's Delivered button (or the staff API) completes a delivery.
 
 `SWIFTROUTE_PORT` changes the host port. The container stores local SQLite records in a named volume. `docker compose down` stops the application while preserving that volume.
 

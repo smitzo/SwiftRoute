@@ -51,7 +51,8 @@ export default function Landing() {
             </button>
           </div>
           <p className="fine-print">
-            No account needed. Each visit creates a fresh day of eight fictional stops in Pune.
+            No account needed. Each visit creates a fresh day of eight fictional stops in Pune, with
+            links to the driver’s and customers’ pages from the desk.
           </p>
           {error && (
             <div className="notice notice-error" role="alert">
