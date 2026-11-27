@@ -2,11 +2,11 @@ from typing import Literal
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field, model_validator
-from sqlalchemy import select
+from sqlalchemy import select, update
 
 from .access import CustomerDelivery, StaffRun, staff_delivery
 from .dependencies import SessionDep
-from .models import CaseEvent, Driver, WindowRequest
+from .models import CaseEvent, Driver, Fact, WindowRequest
 from .views import delivery_view
 
 router = APIRouter(prefix="/api")
@@ -118,6 +118,15 @@ def decide_window(
             raise HTTPException(422, "The requested window is outside this driver shift.")
         delivery.accepted_start = request.start_minute
         delivery.accepted_end = request.end_minute
+        session.execute(
+            update(Fact)
+            .where(
+                Fact.delivery_id == delivery.id,
+                Fact.kind == "delivery_window",
+                Fact.state == "confirmed",
+            )
+            .values(state="superseded")
+        )
         delivery.offered_windows = []
         delivery.clarification = None
         request.state = "accepted"
