@@ -50,6 +50,7 @@ def stops(run: StaffRun, session: SessionDep):
         )
     return {
         "driver_token": driver.access_token,
+        "staff_name": run.staff_name,
         "service_date": run.service_date,
         "timezone": run.timezone,
         "driver": {
