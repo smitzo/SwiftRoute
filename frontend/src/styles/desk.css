@@ -145,3 +145,8 @@
     margin-left: 0;
   }
 }
+
+.demo-note {
+  font-size: var(--type-small);
+  color: var(--ok);
+}

@@ -1,3 +1,4 @@
+from datetime import timedelta
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, Response
@@ -9,7 +10,8 @@ from backend.app.ai.pipeline import interpret_message, is_retryable
 from backend.app.ai.proposals import field_flags
 from backend.app.api.auth import CustomerDelivery, StaffRun, staff_delivery
 from backend.app.api.dependencies import SessionDep
-from backend.app.db.models import CaseEvent, Driver, Fact, Message, Run, utcnow
+from backend.app.db.models import CaseEvent, Delivery, Driver, Fact, Message, Run, utcnow
+from backend.app.services.demo_data import sample_replies
 from backend.app.services.presenters import delivery_view, fact_view, iso
 
 router = APIRouter(prefix="/api")
@@ -259,3 +261,38 @@ def read_case(delivery_id: str, run: StaffRun, session: SessionDep, request: Req
         "facts": [fact_view(f) for f in facts],
         "customer_token": delivery.customer_token,
     }
+
+
+@router.post("/operations/demo-replies")
+def load_demo_replies(
+    run: StaffRun, session: SessionDep, request: Request, background: BackgroundTasks
+):
+    """Load the fictional sample replies into this example through the normal intake.
+
+    Submission IDs are derived from the run, so loading twice returns the same replies.
+    """
+    deliveries = {
+        d.reference: d
+        for d in session.scalars(select(Delivery).where(Delivery.run_id == run.id)).all()
+    }
+    loaded, existing, skipped = 0, 0, 0
+    for index, sample in enumerate(sample_replies()):
+        delivery = deliveries.get(sample["reference"])
+        if delivery is None or delivery.status == "delivered":
+            skipped += 1
+            continue
+        sent = sample.get("sent_minutes_ago")
+        payload = ReplyInput(submission_id=f"demo-{run.id[:12]}-{index}", text=sample["text"])
+        message, duplicate = save_reply(
+            session,
+            delivery,
+            payload,
+            sample["source"],
+            None if sent is None else utcnow() - timedelta(minutes=sent),
+        )
+        if duplicate:
+            existing += 1
+        else:
+            loaded += 1
+            background.add_task(interpret_message, request.app, message.id)
+    return {"loaded": loaded, "already_loaded": existing, "skipped": skipped}

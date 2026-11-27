@@ -1,0 +1,20 @@
+{
+  "_note": "Fictional example day. All people, addresses and times are made up.",
+  "timezone": "Asia/Kolkata",
+  "driver": {
+    "name": "Ravi Patil",
+    "city": "Pune",
+    "shift_start": "09:00",
+    "shift_end": "18:00"
+  },
+  "stops": [
+    {"reference": "SR-142", "customer_name": "Anaya Shah", "address": "Sunrise Apartments, Tower B", "neighborhood": "Baner", "window": ["10:00", "11:00"]},
+    {"reference": "SR-143", "customer_name": "Dev Mehta", "address": "12 Maple Lane", "neighborhood": "Aundh", "window": ["11:00", "12:00"]},
+    {"reference": "SR-144", "customer_name": "Sara Rao", "address": "Cedar Offices, reception", "neighborhood": "Baner", "window": ["13:00", "14:00"]},
+    {"reference": "SR-145", "customer_name": "Ishaan Das", "address": "18 Garden Court", "neighborhood": "Pashan", "window": ["14:00", "15:00"]},
+    {"reference": "SR-146", "customer_name": "Mira Sen", "address": "Lakeview Residences, C-4", "neighborhood": "Aundh", "window": ["15:00", "16:00"]},
+    {"reference": "SR-147", "customer_name": "Kabir Roy", "address": "Pine Studio, second floor", "neighborhood": "Baner", "window": ["16:00", "17:00"]},
+    {"reference": "SR-148", "customer_name": "Nina Jain", "address": "Meadow House, unit 8", "neighborhood": "Pashan", "window": ["17:00", "18:00"]},
+    {"reference": "SR-149", "customer_name": "Aarav Paul", "address": "Westfield Annex", "neighborhood": "Baner", "window": null}
+  ]
+}
