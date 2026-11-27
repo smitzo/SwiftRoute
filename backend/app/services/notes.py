@@ -74,10 +74,12 @@ def stage(session, delivery) -> str:
     written = [
         aware(line.created_at) for line in note_lines(session, delivery.id) if line.fact_id is None
     ]
-    # A reply the team sent to a message also handles it.
+    # A reply that answers a message handles it; a holding reply ("we'll check") does not.
     answered = set(
         session.scalars(
-            select(TeamReply.message_id).where(TeamReply.delivery_id == delivery.id)
+            select(TeamReply.message_id).where(
+                TeamReply.delivery_id == delivery.id, TeamReply.follow_up.is_(False)
+            )
         ).all()
     )
     unresolved = any(

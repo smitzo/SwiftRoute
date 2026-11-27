@@ -98,6 +98,7 @@ type TeamReplyView = {
   message_id: string | null;
   text: string;
   origin: string;
+  follow_up?: boolean;
   sent_at: string;
 };
 
@@ -398,8 +399,9 @@ export function Chatter({
                     ? 'written by staff'
                     : item.reply.origin === 'ai_edited'
                       ? 'AI draft, edited'
-                      : 'AI draft, approved'}{' '}
-                  · <time dateTime={item.reply.sent_at}>{sourceTime(item.reply.sent_at)}</time>
+                      : 'AI draft, approved'}
+                  {item.reply.follow_up && ' · follow-up needed'} ·{' '}
+                  <time dateTime={item.reply.sent_at}>{sourceTime(item.reply.sent_at)}</time>
                 </p>
                 <p className="bubble">{item.reply.text}</p>
               </div>

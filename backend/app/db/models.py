@@ -3,6 +3,7 @@ from uuid import uuid4
 
 from sqlalchemy import (
     JSON,
+    Boolean,
     CheckConstraint,
     DateTime,
     ForeignKey,
@@ -185,4 +186,6 @@ class TeamReply(Base):
     message_id: Mapped[str | None] = mapped_column(ForeignKey("messages.id"), nullable=True)
     text: Mapped[str] = mapped_column(Text)
     origin: Mapped[str] = mapped_column(String(20))
+    # A holding answer ("we'll check and get back to you") leaves the message open.
+    follow_up: Mapped[bool] = mapped_column(Boolean, default=False)
     sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

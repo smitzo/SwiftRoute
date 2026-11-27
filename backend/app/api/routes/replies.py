@@ -17,6 +17,8 @@ class SendReply(BaseModel):
     text: str = Field(min_length=1, max_length=600)
     message_id: str | None = None
     origin: str = Field(default="staff", pattern="^(staff|ai_draft|ai_edited)$")
+    # True for a holding answer: the message stays open until someone acts on it.
+    follow_up: bool = False
 
 
 def reply_view(reply):
@@ -25,6 +27,7 @@ def reply_view(reply):
         "message_id": reply.message_id,
         "text": reply.text,
         "origin": reply.origin,
+        "follow_up": reply.follow_up,
         "sent_at": iso(reply.sent_at),
     }
 
@@ -84,7 +87,11 @@ def send(delivery_id: str, payload: SendReply, run: StaffRun, session: SessionDe
     ):
         raise HTTPException(404, "Message not found in this delivery.")
     reply = TeamReply(
-        delivery_id=delivery.id, message_id=payload.message_id, text=text, origin=payload.origin
+        delivery_id=delivery.id,
+        message_id=payload.message_id,
+        text=text,
+        origin=payload.origin,
+        follow_up=payload.follow_up,
     )
     session.add(reply)
     session.flush()
@@ -93,7 +100,12 @@ def send(delivery_id: str, payload: SendReply, run: StaffRun, session: SessionDe
             run_id=run.id,
             delivery_id=delivery.id,
             kind="reply_sent",
-            payload={"reply_id": reply.id, "origin": payload.origin, "text": text},
+            payload={
+                "reply_id": reply.id,
+                "origin": payload.origin,
+                "text": text,
+                "follow_up": payload.follow_up,
+            },
         )
     )
     session.commit()

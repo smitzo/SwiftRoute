@@ -27,3 +27,31 @@ def test_reply_cannot_point_at_another_deliverys_message(client):
     assert response.status_code == 404
     with client.app.state.sessions() as session:
         assert session.scalars(select(TeamReply)).all() == []
+
+
+def stage_of(client, staff, delivery_id):
+    stops = client.get("/api/operations/stops", headers=staff).json()["stops"]
+    return next(s for s in stops if s["id"] == delivery_id)["stage"]
+
+
+def test_holding_reply_keeps_the_delivery_open_until_answered(client):
+    _, staff, link, _, message = setup(client)
+    base = f"/api/operations/deliveries/{link['delivery_id']}"
+    assert stage_of(client, staff, link["delivery_id"]) == "to_approve"
+    holding = client.post(
+        base + "/replies",
+        headers=staff,
+        json={
+            "text": "We'll check the address change.",
+            "message_id": message["id"],
+            "follow_up": True,
+        },
+    )
+    assert holding.status_code == 201 and holding.json()["follow_up"] is True
+    assert stage_of(client, staff, link["delivery_id"]) == "to_approve"
+    client.post(
+        base + "/replies",
+        headers=staff,
+        json={"text": "The address cannot be changed today, sorry.", "message_id": message["id"]},
+    )
+    assert stage_of(client, staff, link["delivery_id"]) == "ready"
