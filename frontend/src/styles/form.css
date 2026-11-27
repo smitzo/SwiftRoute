@@ -349,3 +349,24 @@
   padding: 2px 6px;
   font-size: var(--type-xs);
 }
+
+/* Replies to the customer */
+.reply-box {
+  display: grid;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  background: var(--sunken);
+}
+.reply-box > .btn {
+  justify-self: start;
+}
+.needs-staff {
+  font-size: var(--type-xs);
+  color: var(--warn);
+}
+.msg.team .bubble {
+  background: var(--accent-soft);
+  border-color: transparent;
+}

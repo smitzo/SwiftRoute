@@ -2,7 +2,7 @@ from datetime import timezone
 
 from sqlalchemy import func, select
 
-from backend.app.db.models import Fact, Message, NoteLine, WindowRequest
+from backend.app.db.models import Fact, Message, NoteLine, TeamReply, WindowRequest
 from backend.app.services.driver_notes import driver_note
 
 
@@ -74,10 +74,17 @@ def stage(session, delivery) -> str:
     written = [
         aware(line.created_at) for line in note_lines(session, delivery.id) if line.fact_id is None
     ]
+    # A reply the team sent to a message also handles it.
+    answered = set(
+        session.scalars(
+            select(TeamReply.message_id).where(TeamReply.delivery_id == delivery.id)
+        ).all()
+    )
     unresolved = any(
         m.ai_state in {"pending", "processing"}
         or (
             m.handled_at is None
+            and m.id not in answered
             and not any(f.message_id == m.id for f in facts)
             and not any(at >= aware(m.received_at) for at in written)
         )

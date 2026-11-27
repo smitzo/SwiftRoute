@@ -21,7 +21,9 @@ export default function DeliveryForm({
   deliveryId,
   stage,
   onChanged,
+  aiOn = false,
 }: {
+  aiOn?: boolean;
   token: string;
   deliveryId: string;
   stage?: Stage;
@@ -343,6 +345,7 @@ export default function DeliveryForm({
           onLight={setLit}
           busy={busy}
           post={post}
+          aiOn={aiOn}
         />
       </div>
     </div>

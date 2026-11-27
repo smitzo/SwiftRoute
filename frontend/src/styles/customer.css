@@ -185,3 +185,7 @@
 .late-note {
   color: var(--bad);
 }
+.sent li.from-team {
+  background: var(--accent-soft);
+  border-color: transparent;
+}

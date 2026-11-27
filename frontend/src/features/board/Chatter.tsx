@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import ReplyBox from './ReplyBox';
 import type { Case, CaseEvent, Fact, Message } from '../../types/delivery';
 import { api, customerLink, sourceTime } from '../../lib/api';
 
@@ -92,7 +93,16 @@ export function ReplyItem({
   );
 }
 
+type TeamReplyView = {
+  id: string;
+  message_id: string | null;
+  text: string;
+  origin: string;
+  sent_at: string;
+};
+
 const eventLabels: Record<string, string> = {
+  reply_drafted: 'AI drafted a reply for staff to check',
   reply_received: 'Reply received',
   interpretation_proposed: 'Suggestions ready',
   interpretation_unavailable: 'Automatic reading unavailable; reply kept for you',
@@ -138,7 +148,9 @@ export function Chatter({
   onLight,
   busy,
   post,
+  aiOn = false,
 }: {
+  aiOn?: boolean;
   data: Case;
   base: string;
   token: string;
@@ -152,6 +164,18 @@ export function Chatter({
   const [draft, setDraft] = useState<PasteDraft>(fresh);
   const [copied, setCopied] = useState('');
   const [sentTimes, setSentTimes] = useState<Record<string, string>>({});
+  const [replies, setReplies] = useState<TeamReplyView[]>([]);
+  const [replyTo, setReplyTo] = useState<string | null>(null);
+  const loadReplies = useCallback(async () => {
+    try {
+      setReplies(await api<TeamReplyView[]>(`${base}/replies`, token));
+    } catch {
+      /* Replies are shown again on the next refresh. */
+    }
+  }, [base, token]);
+  useEffect(() => {
+    void loadReplies();
+  }, [loadReplies, data.messages.length]);
   const d = data.delivery;
   const open = d.status !== 'delivered';
   const stamp = data.messages.length + data.facts.length + (d.note_lines?.length ?? 0);
@@ -162,10 +186,19 @@ export function Chatter({
   }, [base, token, stamp, d.status, d.accepted_start, d.offered_windows.length]);
   const factMessages = new Set(data.facts.map((f) => f.message_id));
   // Run-wide events (example created, route reordered) are not about this delivery.
-  const timeline: { at: string; message?: Message; event?: CaseEvent }[] = [
+  const timeline: {
+    at: string;
+    message?: Message;
+    event?: CaseEvent;
+    reply?: TeamReplyView;
+  }[] = [
     ...data.messages.map((m) => ({ at: m.received_at, message: m })),
+    ...replies.map((r) => ({ at: r.sent_at, reply: r })),
     ...events
-      .filter((e) => !['example_created', 'order_changed', 'reply_received'].includes(e.kind))
+      .filter(
+        (e) =>
+          !['example_created', 'order_changed', 'reply_received', 'reply_sent'].includes(e.kind),
+      )
       .map((e) => ({ at: e.created_at, event: e })),
   ].sort((a, b) => a.at.localeCompare(b.at));
   async function copy() {
@@ -285,54 +318,92 @@ export function Chatter({
               onLight={onLight}
               actions={
                 open ? (
-                  <span className="msg-actions">
-                    {item.message.retryable && (
-                      <button
-                        className="text-button"
-                        disabled={busy}
-                        onClick={() => void post(`/messages/${item.message!.id}/retry`)}
-                      >
-                        Read again
-                      </button>
-                    )}
-                    {!item.message.handled_at &&
-                      !factMessages.has(item.message.id) &&
-                      !['pending', 'processing'].includes(item.message.ai_state) && (
+                  <>
+                    <span className="msg-actions">
+                      {item.message.source === 'customer' && replyTo !== item.message.id && (
+                        <button
+                          className="text-button"
+                          onClick={() => setReplyTo(item.message!.id)}
+                        >
+                          Reply
+                        </button>
+                      )}
+                      {item.message.retryable && (
                         <button
                           className="text-button"
                           disabled={busy}
-                          onClick={() => void post(`/messages/${item.message!.id}/handled`)}
+                          onClick={() => void post(`/messages/${item.message!.id}/retry`)}
                         >
-                          Nothing to note
+                          Read again
                         </button>
                       )}
-                    {item.message.source !== 'customer' && !item.message.original_sent_at && (
-                      <span className="inline-field">
-                        <input
-                          type="datetime-local"
-                          aria-label="When the customer sent it"
-                          value={sentTimes[item.message.id] ?? ''}
-                          onChange={(e) =>
-                            setSentTimes({ ...sentTimes, [item.message!.id]: e.target.value })
-                          }
-                        />
-                        <button
-                          className="btn btn-small"
-                          disabled={busy || !sentTimes[item.message.id]}
-                          onClick={() =>
-                            void post(`/messages/${item.message!.id}/original-time`, {
-                              original_sent_at: new Date(sentTimes[item.message!.id]).toISOString(),
-                            })
-                          }
-                        >
-                          Save sent time
-                        </button>
-                      </span>
+                      {!item.message.handled_at &&
+                        !factMessages.has(item.message.id) &&
+                        !['pending', 'processing'].includes(item.message.ai_state) && (
+                          <button
+                            className="text-button"
+                            disabled={busy}
+                            onClick={() => void post(`/messages/${item.message!.id}/handled`)}
+                          >
+                            Nothing to note
+                          </button>
+                        )}
+                      {item.message.source !== 'customer' && !item.message.original_sent_at && (
+                        <span className="inline-field">
+                          <input
+                            type="datetime-local"
+                            aria-label="When the customer sent it"
+                            value={sentTimes[item.message.id] ?? ''}
+                            onChange={(e) =>
+                              setSentTimes({ ...sentTimes, [item.message!.id]: e.target.value })
+                            }
+                          />
+                          <button
+                            className="btn btn-small"
+                            disabled={busy || !sentTimes[item.message.id]}
+                            onClick={() =>
+                              void post(`/messages/${item.message!.id}/original-time`, {
+                                original_sent_at: new Date(
+                                  sentTimes[item.message!.id],
+                                ).toISOString(),
+                              })
+                            }
+                          >
+                            Save sent time
+                          </button>
+                        </span>
+                      )}
+                    </span>
+                    {replyTo === item.message.id && (
+                      <ReplyBox
+                        base={base}
+                        token={token}
+                        messageId={item.message.id}
+                        aiOn={aiOn}
+                        onSent={loadReplies}
+                        onClose={() => setReplyTo(null)}
+                      />
                     )}
-                  </span>
+                  </>
                 ) : null
               }
             />
+          ) : item.reply ? (
+            <li key={item.reply.id} className="msg team">
+              <span className="avatar avatar-lg">SR</span>
+              <div className="msg-body">
+                <p className="msg-head">
+                  <b>SwiftRoute team</b> ·{' '}
+                  {item.reply.origin === 'staff'
+                    ? 'written by staff'
+                    : item.reply.origin === 'ai_edited'
+                      ? 'AI draft, edited'
+                      : 'AI draft, approved'}{' '}
+                  · <time dateTime={item.reply.sent_at}>{sourceTime(item.reply.sent_at)}</time>
+                </p>
+                <p className="bubble">{item.reply.text}</p>
+              </div>
+            </li>
           ) : (
             <li key={item.event!.id} className="log">
               <time className="num" dateTime={item.event!.created_at}>
