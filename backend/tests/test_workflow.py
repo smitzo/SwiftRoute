@@ -111,7 +111,9 @@ def test_window_acceptance_does_not_reorder_or_complete(client):
         "/api/customer/window", headers=customer, json={"start_minute": 1020, "end_minute": 1080}
     ).json()
     assert requested["accepted_start"] == 600
-    pending = next(w for w in requested["window_requests"] if w["state"] == "pending")
+    assert all("id" not in w for w in requested["window_requests"])  # customers get no IDs
+    staff_view = client.get(base + "/case", headers=staff).json()["delivery"]
+    pending = next(w for w in staff_view["window_requests"] if w["state"] == "pending")
     response = client.post(
         base + "/windows/" + pending["id"], headers=staff, json={"action": "accept"}
     )

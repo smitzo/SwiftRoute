@@ -102,4 +102,8 @@ def staff_replies(delivery_id: str, run: StaffRun, session: SessionDep):
 
 @router.get("/customer/replies")
 def customer_replies(delivery: CustomerDelivery, session: SessionDep):
-    return [reply_view(r) for r in replies_for(session, delivery.id)]
+    # Customers see the words and the time; how the reply was written is internal.
+    return [
+        {"id": r.id, "text": r.text, "sent_at": iso(r.sent_at)}
+        for r in replies_for(session, delivery.id)
+    ]
