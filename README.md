@@ -16,6 +16,15 @@ SwiftRoute is a fictional courier: about 500 deliveries a day across Pune, Mumba
 
 The bar at the top of every page switches between dispatcher, driver and customer for the same day. To run it locally instead, see [Run locally](#run-locally).
 
+**With your own emails.** An email is one person in every role: its office (deliveries it dispatches), its route (stops assigned to it as driver) and its deliveries (as customer). The entry page shows these steps too:
+
+1. **Create account** with a made-up address such as `office@example.com`, then open **Today's office**.
+2. Press **New delivery**: name the customer and the driver by email (a name is needed only for an email that has no account yet), give the address and a time inside the driver's shift. Choose a later **Day** to schedule it ahead; each day is its own office, reached with the ‹ › arrows.
+3. Sign out and sign in (or create an account) as the driver's email: the stop is under **Your route**. Do the same as the customer's email and reply from **Your deliveries**.
+4. Back in the office the reply is under **To approve**; the line you approve appears on the driver's route.
+
+A private window per person keeps all three signed in at once.
+
 ## The problem
 
 When a driver calls a customer who is in a meeting, or whose phone filters unknown numbers, the call goes unanswered. The answer often exists already, in a WhatsApp or SMS reply such as *"cant pick calls till 3, in meetings. tower B east gate, reception can take it if im not there"*, but nobody has turned it into something the driver can act on. The driver arrives without it, the delivery fails or is late, and the office spends time chasing both sides by phone.
@@ -36,6 +45,7 @@ Three pages share one example day:
 - **Office** (`/operations`): deliveries on a **board** by stage (No reply, To approve, Waiting for customer, Ready, Delivered) or a **list**, with search, city, driver, To approve and Late filters. A delivery opens as a record: stage bar, time decision buttons, suggestion chips and the **driver's note**, beside the customer's messages and the activity log. The **Phones** column shows the real customer and driver pages.
 - **Driver** (`/driver`): today's stops in the driver's order with the approved note lines only, Delivered, and move up or down.
 - **Customer** (`/customer`, one link per delivery): the delivery, route progress, offered times as buttons, the team's replies, and one box to reply in their own words.
+- **Account** (`/` when signed in with an email): the email's office days, its routes as driver and its deliveries as customer, each opening the pages above. An email's office adds deliveries with **New delivery**, one office per day. `accounts.email` is the primary key that office days, drivers and deliveries reference, so a name or assignment follows the email everywhere, including to someone who signs up after being assigned.
 
 The flow: a reply arrives → the model proposes facts, each with an exact quote → code checks the quote and the times → staff approve lines into the driver's note → the driver sees only those lines.
 
@@ -116,6 +126,7 @@ npm --prefix frontend run build    # type check, production build and offline sh
 | `INFERENCE_TIMEOUT` | 20 seconds; at most 60 |
 | `DAILY_CALL_LIMIT`, `RUN_CALL_LIMIT`, `DELIVERY_CALL_LIMIT` | 100 / 20 / 6 model calls (reading replies and drafting answers); 0 disables them |
 | `DAILY_EXAMPLE_LIMIT` | 200 new examples per UTC day |
+| `DAILY_SIGNUP_LIMIT` | 200 new email accounts per UTC day; 0 turns sign-up off. Email offices are capped at 60 deliveries a day and open from 30 days back to 90 ahead |
 | `LIVE_EXAMPLE_CLOCK` | `true`: a new example day starts in progress at the current time (earlier stops delivered, one per route running late, demo stops moved ahead); outside 09:00-17:00 it runs on a demo clock from 11:30. Tests use fixed times |
 | `ALLOWED_ORIGINS`, `VITE_API_BASE_URL`, `SWIFTROUTE_API_TARGET`, `SWIFTROUTE_FRONTEND_PORT` | Development origins, browser API base and Vite proxy/port |
 
@@ -128,6 +139,7 @@ Invalid settings fail at startup with the setting's name and never print credent
 ## Limitations
 
 - Links are the only access control: anyone with a staff, driver or customer link can use it. This is a demo with synthetic data, not an authenticated dispatch system.
+- Email sign-in asks for the email only, with no password and no verification (the product sends no email), so anyone who types an address sees that address's office, route and deliveries. Use made-up addresses.
 - Links are shared by hand; the product does not send SMS, WhatsApp or email, optimise routes or predict arrival times.
 - Offline, the driver can read the last loaded route and record deliveries; moving stops and all office work need a connection.
 - The evaluation is 24 cases, one run per model; reply drafts are not evaluated.
@@ -142,13 +154,13 @@ backend/
     core/         # Settings and token hashing
     db/           # Models and session/migration setup
     demo_data/    # The example day and sample replies (JSON)
-    services/     # Example creation, stages, notes, route progress, presenters
+    services/     # Example creation, email accounts, stages, notes, route progress, presenters
   evals/          # Labelled cases, scoring, runner and results
   migrations/     # Versioned database changes
   tests/          # Backend tests
 frontend/src/
-  pages/          # Entry, office, driver and customer pages
-  features/       # Board, list, record, messages, replies; customer time choice
+  pages/          # Entry, email account, office, driver and customer pages
+  features/       # Board, list, record, messages, replies, new delivery; time choice; test guide
   components/     # Brand, role bar, status and empty states
   hooks/ lib/     # Cached records, HTTP, storage, demo session
   styles/ types/  # Styles and API record types

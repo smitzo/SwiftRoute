@@ -7,7 +7,7 @@ import {
   dayLabel,
   forgetAccount,
   officeLink,
-  officeUrl,
+  goToOffice,
   readAccount,
   signOut,
 } from '../lib/account';
@@ -49,7 +49,7 @@ export default function Account() {
     setError('');
     try {
       const office = await officeLink(date);
-      window.location.assign(officeUrl(office.token));
+      goToOffice(office.token);
     } catch (e) {
       setError(errorText(e));
       setBusy('');

@@ -99,6 +99,7 @@ def test_new_delivery_reaches_driver_and_customer_by_email(client):
     board = client.get("/api/operations/stops", headers=auth(link)).json()
     assert [d["reference"] for d in board["stops"]] == ["SR-101", "SR-102"]
     assert len(board["drivers"]) == 1
+    assert board["drivers"][0]["email"] == "driver@example.com"
 
 
 def test_schedule_for_a_later_day(client):

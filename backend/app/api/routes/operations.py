@@ -145,6 +145,7 @@ def stops(run: StaffRun, session: SessionDep):
                 "shift_start": d.shift_start,
                 "shift_end": d.shift_end,
                 "token": d.access_token,
+                "email": d.email,
             }
             for d in drivers
         ],

@@ -73,7 +73,9 @@ export default function Customer({ token }: { token: string }) {
       setBusy(false);
     }
   }
-  const isToday = delivery?.service_date === new Date().toLocaleDateString('en-CA');
+  const isToday =
+    delivery?.service_date ===
+    new Date().toLocaleDateString('en-CA', { timeZone: delivery?.timezone || undefined });
   return (
     <div className="customer-page">
       <RoleBar role="customer" token={token} />
@@ -119,7 +121,8 @@ export default function Customer({ token }: { token: string }) {
               <span className="muted">
                 {delivery.address} · {delivery.neighborhood}
               </span>
-              {delivery.status !== 'delivered' && delivery.progress?.stop && (
+              {/* Live route progress only means something on the delivery day. */}
+              {delivery.status !== 'delivered' && isToday && delivery.progress?.stop && (
                 <div className="progress" aria-label="Where your parcel is">
                   <ol className="progress-track" aria-hidden="true">
                     {Array.from({ length: delivery.progress.total }, (_, i) => (

@@ -48,6 +48,16 @@ export async function officeLink(date?: string) {
 export const officeUrl = (token: string) =>
   `${window.location.origin}/operations#${encodeURIComponent(token)}`;
 
+/** Open an office; from another office only the #link changes, which needs a reload. */
+export function goToOffice(token: string) {
+  if (window.location.pathname === '/operations') {
+    window.location.hash = encodeURIComponent(token);
+    window.location.reload();
+  } else {
+    window.location.assign(officeUrl(token));
+  }
+}
+
 export function dayLabel(date: string, today: string) {
   const day = new Date(date + 'T12:00:00');
   const diff = Math.round((day.getTime() - new Date(today + 'T12:00:00').getTime()) / 86_400_000);
