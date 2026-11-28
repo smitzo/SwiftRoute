@@ -7,6 +7,7 @@ from sqlalchemy import (
     CheckConstraint,
     DateTime,
     ForeignKey,
+    Index,
     Integer,
     String,
     Text,
@@ -25,8 +26,31 @@ def utcnow() -> datetime:
     return datetime.now(timezone.utc)
 
 
+class Account(Base):
+    """One person, keyed by email, whatever role they play: office, driver or customer.
+
+    A dispatcher may name an email before its owner signs up; signed_up_at stays empty until
+    that person signs up with it.
+    """
+
+    __tablename__ = "accounts"
+    email: Mapped[str] = mapped_column(String(254), primary_key=True)
+    name: Mapped[str] = mapped_column(String(80))
+    signed_up_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class AccountSession(Base):
+    __tablename__ = "account_sessions"
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    email: Mapped[str] = mapped_column(ForeignKey("accounts.email"), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
 class Run(Base):
     __tablename__ = "runs"
+    # One office per account and day; demo examples have no owner.
+    __table_args__ = (Index("uq_run_owner_day", "owner_email", "service_date", unique=True),)
     id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
     staff_token_hash: Mapped[str] = mapped_column(String(64), unique=True)
     service_date: Mapped[str] = mapped_column(String(10))
@@ -36,12 +60,28 @@ class Run(Base):
     staff_name: Mapped[str | None] = mapped_column(String(60), nullable=True)
     # Minutes added to the real clock for this example (demo clock outside working hours).
     clock_offset_minutes: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # Set for an account's office day; empty for the one-click demo examples.
+    owner_email: Mapped[str | None] = mapped_column(
+        ForeignKey("accounts.email"), nullable=True, index=True
+    )
+
+
+class OfficeLink(Base):
+    """A signed-in account's link to one of its office days, revoked when that session ends."""
+
+    __tablename__ = "office_links"
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    run_id: Mapped[str] = mapped_column(ForeignKey("runs.id"), index=True)
+    session_hash: Mapped[str] = mapped_column(String(64), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
 class Driver(Base):
     __tablename__ = "drivers"
     __table_args__ = (
         CheckConstraint("shift_start >= 0 AND shift_end <= 1440 AND shift_end > shift_start"),
+        # An email drives at most one route per office day.
+        Index("uq_driver_run_email", "run_id", "email", unique=True),
     )
     id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
     run_id: Mapped[str] = mapped_column(ForeignKey("runs.id"), index=True)
@@ -51,6 +91,9 @@ class Driver(Base):
     shift_end: Mapped[int] = mapped_column(Integer)
     # Kept retrievable (like customer links) so staff can re-share the driver's link.
     access_token: Mapped[str | None] = mapped_column(String(80), unique=True, nullable=True)
+    email: Mapped[str | None] = mapped_column(
+        ForeignKey("accounts.email"), nullable=True, index=True
+    )
 
 
 class Delivery(Base):
@@ -76,6 +119,9 @@ class Delivery(Base):
     offered_windows: Mapped[list] = mapped_column(JSON, default=list)
     clarification: Mapped[str | None] = mapped_column(Text, nullable=True)
     calls_used: Mapped[int] = mapped_column(Integer, default=0)
+    customer_email: Mapped[str | None] = mapped_column(
+        ForeignKey("accounts.email"), nullable=True, index=True
+    )
 
 
 class Message(Base):

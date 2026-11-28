@@ -7,6 +7,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from backend.app.ai.client import OpenAIInterpreter
+from backend.app.api.routes.accounts import router as accounts_router
 from backend.app.api.routes.context import router as access_router
 from backend.app.api.routes.driver import router as driver_router
 from backend.app.api.routes.examples import router as demo_router
@@ -39,6 +40,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.engine = engine
     app.state.sessions = make_sessions(engine)
     app.include_router(demo_router)
+    app.include_router(accounts_router)
     app.include_router(access_router)
     app.include_router(intake_router)
     app.include_router(operations_router)
