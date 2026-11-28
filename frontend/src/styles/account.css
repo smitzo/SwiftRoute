@@ -1,0 +1,135 @@
+/* Email accounts: sign-in beside the one-click demo, and the account's three lists. */
+.landing-side {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+/* Reuses the board's view switcher, with text instead of icons. */
+.switcher.mode-switch {
+  justify-self: start;
+  margin-left: 0;
+}
+.switcher.mode-switch button {
+  width: auto;
+  padding-inline: 14px;
+  font-size: var(--type-small);
+}
+.email-form {
+  display: grid;
+  gap: 10px;
+}
+.test-guide summary {
+  cursor: pointer;
+  list-style: none;
+}
+.test-guide summary::-webkit-details-marker {
+  display: none;
+}
+.test-guide summary h2::before {
+  content: '▸';
+  display: inline-block;
+  width: 1em;
+  color: var(--muted);
+}
+.test-guide[open] summary h2::before {
+  content: '▾';
+}
+.test-guide:not([open]) summary {
+  border-bottom: 0;
+}
+.guide-steps {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding-left: 1.4em;
+  max-width: 78ch;
+}
+.guide-steps code,
+.test-guide code {
+  padding: 0 3px;
+  background: var(--sunken);
+  border: 1px solid var(--line);
+  font-size: 0.92em;
+  overflow-wrap: anywhere;
+}
+.account-who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  font-size: var(--type-small);
+  overflow-wrap: anywhere;
+}
+.account-main {
+  display: grid;
+  gap: 20px;
+}
+.account-intro {
+  display: grid;
+  gap: 6px;
+}
+.account-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.day-picker {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: end;
+}
+.account-list {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.account-list.section-body {
+  padding: 4px 16px;
+}
+.account-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 4px 12px;
+  align-items: center;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  font-size: var(--type-small);
+}
+.account-list li:first-child {
+  border-top: 0;
+}
+.account-list li > span:first-child {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.account-list small {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.role-bar-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--surface);
+  font: inherit;
+  opacity: 0.8;
+  cursor: pointer;
+  text-decoration: underline;
+}
+.role-bar-button:hover {
+  opacity: 1;
+}
+
+@media (max-width: 520px) {
+  .account-list li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .account-list li > span:nth-child(2) {
+    grid-column: 1;
+  }
+}
