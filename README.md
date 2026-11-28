@@ -123,7 +123,7 @@ Invalid settings fail at startup with the setting's name and never print credent
 
 ## Hosting
 
-`render.yaml` describes one **Render Free** Docker service that serves the React build and the API together, with **Neon Free PostgreSQL** for records. Set `APP_ENV=production`, `DATABASE_URL` (Neon, TLS), `OPENAI_API_KEY` and `OPENAI_MODEL` as server-side secrets. Migrations run at startup; keep one instance. The blueprint allows 200 model calls a day, 20 per example and 6 per delivery; also set a hard monthly budget on the OpenAI project. Render Free sleeps after inactivity and takes about a minute to wake. ([Render free limits](https://render.com/docs/free), [Neon Free plan](https://neon.com/blog/neon-free-plan-1-gb-per-project).)
+`render.yaml` describes one **Render Free** Docker service that serves the React build and the API together, with **Neon Free PostgreSQL** for records. Set `APP_ENV=production`, `DATABASE_URL` (Neon, TLS), `OPENAI_API_KEY` and `OPENAI_MODEL` as server-side secrets. Migrations run at startup; keep one instance. The blueprint allows 200 model calls a day, 20 per example and 6 per delivery; also set a hard monthly budget on the OpenAI project. Render Free sleeps after inactivity and takes about a minute to wake. The same build can also be served by Vercel (Root Directory `frontend`): `frontend/vercel.json` forwards `/api` and `/health` to the Render service on the same origin, so no CORS setting or `VITE_API_BASE_URL` is needed. ([Render free limits](https://render.com/docs/free), [Neon Free plan](https://neon.com/blog/neon-free-plan-1-gb-per-project).)
 
 ## Limitations
 
