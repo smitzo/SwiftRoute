@@ -103,13 +103,14 @@ export default function Landing() {
       </header>
       <main className="landing-main">
         <section className="landing-copy">
-          <h1>Get the customer’s answer without a phone call.</h1>
+          <h1>Catch failed deliveries before the van leaves.</h1>
           <p>
-            Customers reply in their own words. SwiftRoute suggests what the driver should know,
-            with the customer’s exact words as evidence, and only what the office approves reaches
-            the driver.
+            Customers answer the morning message in their own words, in any language. SwiftRoute’s
+            AI reads every reply and turns it into times and instructions that are checked against
+            the booked slot and the driver’s shift. The office sees only the deliveries that need a
+            decision, and the driver gets one clean line per stop.
           </p>
-          <figure className="landing-sample" aria-label="Example reply and the resulting note">
+          <figure className="landing-sample" aria-label="A reply and what SwiftRoute makes of it">
             <div className="sample-reply">
               <span className="label">
                 Reply to <span className="num">SR-142</span>
@@ -121,24 +122,45 @@ export default function Landing() {
               </p>
             </div>
             <div className="sample-note">
-              <span className="label">Driver’s note, once approved</span>
-              <ul>
-                <li>No calls before 15:00</li>
-                <li>Tower B, east gate</li>
-                <li>Reception may receive if she is out</li>
+              <span className="label">What SwiftRoute sees</span>
+              <ul className="sample-checks">
+                <li className="fail">
+                  <b>Would fail</b>
+                  <span>
+                    Delivery after 18:00, but Ravi’s shift ends at 18:00. The office offers times.
+                  </span>
+                </li>
+                <li>
+                  <b>Driver’s note</b>
+                  <span>No calls before 15:00</span>
+                </li>
+                <li>
+                  <b>Driver’s note</b>
+                  <span>Tower B, east gate</span>
+                </li>
+                <li>
+                  <b>Driver’s note</b>
+                  <span>Reception may receive if she is out</span>
+                </li>
               </ul>
             </div>
           </figure>
+          <p className="landing-why">
+            <strong>Why AI?</strong> A driver could read this reply, but only at the door, once the
+            visit has already failed. Read at 9:00 and turned into times and conditions that can be
+            checked, hundreds of replies in Hinglish, Marathi or English fix the route before it
+            starts.
+          </p>
         </section>
 
         <div className="landing-side">
-          <EmailAccess />
           <section className="signup" aria-labelledby="demo-heading">
-            <h2 id="demo-heading">Interactive demo</h2>
-            <p className="muted">
-              One fictional day: 18 deliveries in Pune, Mumbai and Bengaluru, with six customer
-              replies arriving. Switch between three views of the same day.
-            </p>
+            <h2 id="demo-heading">Try it in two minutes</h2>
+            <ol className="landing-steps">
+              <li>See what the AI caught in six customer replies</li>
+              <li>Fix a delivery that would fail</li>
+              <li>Open the driver’s view of the same route</li>
+            </ol>
             {saved ? (
               <>
                 <DemoViews session={saved} />
@@ -147,13 +169,17 @@ export default function Landing() {
                 </button>
               </>
             ) : (
-              <button className="btn btn-primary" disabled={busy} onClick={() => void start()}>
-                {busy ? 'Preparing your demo day…' : 'Start interactive demo'}
+              <button
+                className="btn btn-primary btn-large"
+                disabled={busy}
+                onClick={() => void start()}
+              >
+                {busy ? 'Preparing your demo day…' : 'Start the demo'}
               </button>
             )}
             <p className="fine-print">
-              No sign-in. The dispatcher, driver and customer views always show the same day, so
-              what you approve in one appears in the others.
+              No sign-in. One fictional route of 8 stops in Pune, already under way; the dispatcher,
+              driver and customer views share it.
             </p>
             {error && (
               <div className="notice notice-error" role="alert">
@@ -163,10 +189,13 @@ export default function Landing() {
           </section>
         </div>
       </main>
-      <TestGuide />
-      <footer className="landing-foot">
-        SwiftRoute is a fictional courier. No real deliveries, calls or messages are made.
-      </footer>
+      <details className="more-ways">
+        <summary>More ways to try: add and schedule deliveries with your own emails</summary>
+        <div className="more-ways-body">
+          <EmailAccess />
+          <TestGuide />
+        </div>
+      </details>
     </div>
   );
 }

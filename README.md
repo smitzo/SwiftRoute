@@ -1,6 +1,6 @@
 # SwiftRoute
 
-Get the customer's answer without a phone call, and put only confirmed facts in front of the driver.
+Catch failed deliveries before the van leaves: read what customers write, check it against the route, and give the driver only confirmed instructions.
 
 SwiftRoute is a fictional courier: about 500 deliveries a day across Pune, Mumbai and Bengaluru, 15 people, ordinary computers, almost no technology budget and an unreliable internet connection. This project is a small working tool for its office, drivers and customers. All people, addresses and messages in it are made up.
 
@@ -8,20 +8,22 @@ SwiftRoute is a fictional courier: about 500 deliveries a day across Pune, Mumba
 
 **Live demo:** https://swiftroutedep.vercel.app. No account, payment or installation is needed. The free host may take up to a minute to wake on the first visit.
 
-1. Press **Start interactive demo**. One fictional day of 18 deliveries opens in the **Dispatcher view**, already running, and six sample customer replies are read by the model.
-2. Open a card under **To approve**. The customer's words are highlighted beside each suggestion. Tap ✓ to add a line to the driver's note, ✕ to leave it out, or write a line yourself.
-3. For SR-142 the customer asks for a time after the driver's shift: press **Offer times**, switch the **Phones** column to the customer, pick a time, then **Accept** it in the office.
-4. Press **Driver view** at the top: only the approved lines appear. Press **Delivered**; it also works offline and is sent on reconnect.
-5. Type your own message on the customer phone, or press **Reply** on a message in the office and try **Draft with AI**.
+1. Press **Start the demo**. One fictional route opens: Ravi's 8 stops in Pune, already under way. Six customers have replied, and the model reads their messages within about half a minute.
+2. The office opens on **Needs you**: each delivery that needs the dispatcher, in one sentence, worst first. *"Booked 14:00–15:00, but Ishaan is available only after 16:00"* is under **Would fail**; **Why?** shows the customer's words, what the AI read and the check against the route.
+3. Fix one: **Offer times** proposes the slots that suit the customer. For SR-142 (Anaya, who asks for after the shift), press **Offer times**, then **Customer view** at the top, pick a time as Anaya, and **Accept** it back in the office. Lines such as "Tower B, east gate" go on the note with **Add to the note**.
+4. Press **Driver view**: the stop is at its new time and only the approved lines appear. **Delivered** also works offline and is sent on reconnect.
+5. Optional: **Board** and **List** show every stop by stage; a record has the full conversation, and **Reply** offers **Draft with AI**.
+
+**Why AI?** A driver could read *"I'm only home after 4"*, but only at the door, once the visit has already failed. The model turns free text, in English, Hinglish or Marathi, with several instructions and conditions in one message, into times and instructions that code can check against the booked slot and the shift at 9:00. Hundreds of replies become a short list of deliveries that need a decision.
 
 **Dispatcher view**, **Driver view** and **Customer view**, side by side at the top of every demo page, switch between three views of the same day, so a change in one shows in the others. **New demo day** starts over. To run it locally instead, see [Run locally](#run-locally).
 
-**With your own emails.** An email is one person in every role: its office (deliveries it dispatches), its route (stops assigned to it as driver) and its deliveries (as customer). The entry page shows these steps too:
+**With your own emails** (under **More ways to try** on the entry page). An email is one person in every role: its office (deliveries it dispatches), its route (stops assigned to it as driver) and its deliveries (as customer). The entry page shows these steps too:
 
 1. **Create account** with a made-up address such as `office@example.com`, then open **Today's office**.
 2. Press **New delivery**: name the customer and the driver by email (a name is needed only for an email that has no account yet), give the address and a time inside the driver's shift. Choose a later **Day** to schedule it ahead; each day is its own office, reached with the ‹ › arrows.
 3. Sign out and sign in (or create an account) as the driver's email: the stop is under **Your route**. Do the same as the customer's email and reply from **Your deliveries**.
-4. Back in the office the reply is under **To approve**; the line you approve appears on the driver's route.
+4. Back in the office the reply is under **Needs you**; the line you approve appears on the driver's route.
 
 A private window per person keeps all three signed in at once.
 
@@ -42,12 +44,12 @@ The assignment names four problems. SwiftRoute addresses each, using AI only whe
 
 Three pages share one example day:
 
-- **Office** (`/operations`): deliveries on a **board** by stage (No reply, To approve, Waiting for customer, Ready, Delivered) or a **list**, with search, city, driver, To approve and Late filters. A delivery opens as a record: stage bar, time decision buttons, suggestion chips and the **driver's note**, beside the customer's messages and the activity log. The **Phones** column shows the real customer and driver pages.
+- **Office** (`/operations`): opens on **Needs you**, the deliveries that need the dispatcher grouped as Would fail, Needs a decision, Fine as booked, Waiting for the customer and Nothing to do, each with one sentence, the reasoning and one action. The same deliveries are also on a **board** by stage (No reply, To approve, Waiting for customer, Ready, Delivered) or a **list**, with search, city, driver, To approve and Late filters. A delivery opens as a record: stage bar, time decision buttons, suggestion chips and the **driver's note**, beside the customer's messages and the activity log. The **Phones** column shows the real customer and driver pages.
 - **Driver** (`/driver`): today's stops in the driver's order with the approved note lines only, Delivered, and move up or down.
 - **Customer** (`/customer`, one link per delivery): the delivery, route progress, offered times as buttons, the team's replies, and one box to reply in their own words.
 - **Account** (`/` when signed in with an email): the email's office days, its routes as driver and its deliveries as customer, each opening the pages above. An email's office adds deliveries with **New delivery**, one office per day. `accounts.email` is the primary key that office days, drivers and deliveries reference, so a name or assignment follows the email everywhere, including to someone who signs up after being assigned.
 
-The flow: a reply arrives → the model proposes facts, each with an exact quote → code checks the quote and the times → staff approve lines into the driver's note → the driver sees only those lines.
+The flow: a reply arrives → the model proposes facts, each with an exact quote → code checks the quote and the times, and compares the customer's time with the booked slot and the driver's shift → **Needs you** says which deliveries would fail and offers the fix → staff approve lines and times → the driver sees only those.
 
 ## Where AI is used, and where it is not
 

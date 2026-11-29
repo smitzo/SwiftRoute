@@ -7,6 +7,7 @@ from sqlalchemy import select, update
 from backend.app.api.auth import CustomerDelivery, StaffRun, staff_delivery
 from backend.app.api.dependencies import SessionDep
 from backend.app.db.models import CaseEvent, Driver, Fact, WindowRequest
+from backend.app.services.attention import suggested_windows
 from backend.app.services.presenters import customer_view, delivery_view
 
 router = APIRouter(prefix="/api")
@@ -42,9 +43,21 @@ def clarify(delivery_id: str, run: StaffRun, session: SessionDep):
     if delivery.status == "delivered":
         raise HTTPException(409, "This delivery is already complete.")
     driver = session.get(Driver, delivery.driver_id)
+    # Slots that suit the time the customer asked for, when the reply gave one; otherwise
+    # (or when none fits the shift) the standard afternoon slots.
+    asked = session.scalars(
+        select(Fact)
+        .where(
+            Fact.delivery_id == delivery.id,
+            Fact.kind == "delivery_window",
+            Fact.state.in_(["proposed", "invalid"]),
+        )
+        .order_by(Fact.created_at.desc())
+    ).first()
+    fitting = suggested_windows(driver, asked.value) if asked else []
     offered = [
         {"start_minute": start, "end_minute": end}
-        for start, end in [(840, 900), (960, 1020), (1020, 1080)]
+        for start, end in fitting or [(840, 900), (960, 1020), (1020, 1080)]
         if within_shift(start, end, driver)
     ]
     if not offered:

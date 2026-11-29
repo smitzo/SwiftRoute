@@ -227,10 +227,6 @@ export default function Account() {
           )}
         />
       </main>
-      <footer className="landing-foot">
-        <a href="/?demo">Open a ready-made demo day</a> instead. SwiftRoute is a fictional courier.
-        No real deliveries, calls or messages are made.
-      </footer>
     </div>
   );
 }

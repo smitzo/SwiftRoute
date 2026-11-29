@@ -167,3 +167,65 @@ a.view-button:hover {
     padding-block: 8px;
   }
 }
+
+/* What SwiftRoute sees in the sample reply: one would-fail check, then the driver's lines. */
+.sample-checks li {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr);
+  gap: 8px;
+  font-weight: 400;
+}
+.sample-checks li::before {
+  display: none;
+}
+.sample-checks b {
+  font-size: var(--type-xs);
+  font-weight: 600;
+  color: var(--ok);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding-top: 3px;
+}
+.sample-checks li.fail b {
+  color: var(--bad);
+}
+.sample-checks li.fail span {
+  font-weight: 500;
+}
+.landing-why {
+  padding: 12px 14px;
+  border-left: 3px solid var(--accent);
+  background: var(--surface);
+  font-size: var(--type-body);
+}
+.landing-steps {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 1.3em;
+}
+.more-ways {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.more-ways > summary {
+  cursor: pointer;
+  font-weight: 500;
+  color: var(--accent);
+}
+.more-ways-body {
+  display: grid;
+  grid-template-columns: minmax(280px, 380px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+  margin-top: 14px;
+}
+@media (max-width: 820px) {
+  .more-ways-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sample-checks li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+}

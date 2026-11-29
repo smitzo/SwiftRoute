@@ -1,5 +1,5 @@
 {
-  "_note": "Fictional customer replies for the Test demo button. Inputs only: interpretation is done live by the configured model, or by staff when none is configured. sent_minutes_ago sets the original send time for pasted messages; null leaves it unknown.",
+  "_note": "Fictional customer replies loaded when a demo day starts. Inputs only: interpretation is done live by the configured model, or by staff when none is configured. sent_minutes_ago sets the original send time for pasted messages; null leaves it unknown.",
   "replies": [
     {
       "reference": "SR-142",

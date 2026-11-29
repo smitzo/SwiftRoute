@@ -160,3 +160,40 @@ export type AccountOverview = {
   routes: AccountRoute[];
   deliveries: AccountDelivery[];
 };
+export type AttentionCategory =
+  'would_fail' | 'decide' | 'add_note' | 'waiting' | 'reading' | 'nothing';
+export type AttentionAction = {
+  kind:
+    | 'offer_times'
+    | 'accept_window'
+    | 'keep_slot'
+    | 'add_notes'
+    | 'accept_request'
+    | 'mark_read'
+    | 'open';
+  label: string;
+  fact_id?: string;
+  fact_ids?: string[];
+  note_ids?: string[];
+  request_id?: string;
+  message_id?: string;
+};
+export type AttentionItem = {
+  delivery_id: string;
+  reference: string;
+  customer_name: string;
+  slot: { start: number | null; end: number | null };
+  driver: { name: string; shift_start: number; shift_end: number };
+  category: AttentionCategory;
+  headline: string;
+  check: string | null;
+  note: string | null;
+  action: AttentionAction | null;
+  secondary: AttentionAction | null;
+  message: { id: string; text: string; ai_state: string } | null;
+  suggestions: { id: string; kind: string; label: string; quote: string; flags: string[] }[];
+};
+export type Attention = {
+  summary: Record<AttentionCategory, number> & { replies: number; read_by_ai: number };
+  items: AttentionItem[];
+};

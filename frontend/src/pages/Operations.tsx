@@ -8,6 +8,7 @@ import Board from '../features/board/Board';
 import DeliveryForm from '../features/board/DeliveryForm';
 import DemoPhones from '../features/board/DemoPhones';
 import ListView from '../features/board/ListView';
+import NeedsYou from '../features/board/NeedsYou';
 import NewDelivery from '../features/board/NewDelivery';
 import { stageOf } from '../features/board/stages';
 import { dayLabel, goToOffice, officeLink } from '../lib/account';
@@ -22,15 +23,14 @@ export default function Operations({ token }: { token: string }) {
   const [health, setHealth] = useState<Health | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [error, setError] = useState('');
-  const [demoBusy, setDemoBusy] = useState(false);
-  const [demoNote, setDemoNote] = useState('');
-  const [view, setView] = useState<'kanban' | 'list'>('kanban');
+  // The office opens on what needs the dispatcher; the board and list stay one click away.
+  const [view, setView] = useState<'needs' | 'kanban' | 'list'>('needs');
   const [query, setQuery] = useState('');
   const [todoOnly, setTodoOnly] = useState(false);
   const [lateOnly, setLateOnly] = useState(false);
   const [city, setCity] = useState('');
   const [driverId, setDriverId] = useState('');
-  const [phones, setPhones] = useState(() => window.innerWidth >= 1280);
+  const [phones, setPhones] = useState(false);
   const [adding, setAdding] = useState(false);
   const refresh = useCallback(async () => {
     setError('');
@@ -60,23 +60,6 @@ export default function Operations({ token }: { token: string }) {
     }, 8000);
     return () => clearInterval(timer);
   }, [refresh]);
-  async function testDemo() {
-    setDemoBusy(true);
-    setDemoNote('');
-    try {
-      const result = await api<{ loaded: number }>('/api/operations/demo-replies', token, {});
-      setDemoNote(
-        result.loaded
-          ? `Added ${result.loaded} sample replies. They appear under To approve as they are read.`
-          : 'The sample replies are already here.',
-      );
-      await refresh();
-    } catch (e) {
-      setDemoNote(errorText(e));
-    } finally {
-      setDemoBusy(false);
-    }
-  }
   // An office of a signed-in email: deliveries are added by hand, one office per day.
   const account = Boolean(data?.owner_email);
   const today = data
@@ -164,17 +147,9 @@ export default function Operations({ token }: { token: string }) {
               <Plus size={14} />
               New delivery
             </button>
-          ) : (
-            <button
-              className="btn btn-primary btn-small"
-              disabled={demoBusy || !readyToWrite}
-              onClick={() => void testDemo()}
-              title="Adds six fictional customer replies to this day's deliveries"
-            >
-              {demoBusy ? 'Adding…' : 'Test demo'}
-            </button>
-          )}
-          {data?.driver_token && (
+          ) : null}
+          {/* The demo bar already has Driver view; email offices keep this link. */}
+          {account && data?.driver_token && (
             <a
               className="btn btn-small"
               href={driverLink(data.driver_token)}
@@ -233,88 +208,110 @@ export default function Operations({ token }: { token: string }) {
         </div>
         {data && !current && !adding && (
           <div className="cp-row">
-            <div className="search" role="search">
-              {account ? (
-                <span className="facet day-switch">
-                  <button aria-label="Previous day" onClick={() => void goToDay(-1)}>
-                    ‹
-                  </button>
-                  {dayLabel(data.service_date, today)}
-                  <button aria-label="Next day" onClick={() => void goToDay(1)}>
-                    ›
-                  </button>
-                </span>
-              ) : (
-                <span className="facet">Today</span>
-              )}
-              {todoOnly && (
-                <span className="facet">
+            {view !== 'needs' && (
+              <>
+                <div className="search" role="search">
+                  {account ? (
+                    <span className="facet day-switch">
+                      <button aria-label="Previous day" onClick={() => void goToDay(-1)}>
+                        ‹
+                      </button>
+                      {dayLabel(data.service_date, today)}
+                      <button aria-label="Next day" onClick={() => void goToDay(1)}>
+                        ›
+                      </button>
+                    </span>
+                  ) : (
+                    <span className="facet">Today</span>
+                  )}
+                  {todoOnly && (
+                    <span className="facet">
+                      To approve
+                      <button
+                        aria-label="Remove the To approve filter"
+                        onClick={() => setTodoOnly(false)}
+                      >
+                        ×
+                      </button>
+                    </span>
+                  )}
+                  <input
+                    type="search"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder="Search customer, reference or area"
+                    aria-label="Search deliveries"
+                  />
+                </div>
+                <select
+                  className="filter-select"
+                  value={city}
+                  aria-label="City"
+                  onChange={(e) => {
+                    setCity(e.target.value);
+                    setDriverId('');
+                  }}
+                >
+                  <option value="">All cities</option>
+                  {[...new Set((data.drivers ?? []).map((d) => d.city))].map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  className="filter-select"
+                  value={driverId}
+                  aria-label="Driver"
+                  onChange={(e) => setDriverId(e.target.value)}
+                >
+                  <option value="">All drivers</option>
+                  {(data.drivers ?? [])
+                    .filter((d) => !city || d.city === city)
+                    .map((d) => (
+                      <option key={d.id} value={d.id}>
+                        {d.name} · {d.city}
+                      </option>
+                    ))}
+                </select>
+                <button
+                  className="btn btn-small btn-toggle"
+                  aria-pressed={todoOnly}
+                  onClick={() => setTodoOnly(!todoOnly)}
+                >
                   To approve
-                  <button
-                    aria-label="Remove the To approve filter"
-                    onClick={() => setTodoOnly(false)}
-                  >
-                    ×
-                  </button>
+                </button>
+                <button
+                  className="btn btn-small btn-toggle"
+                  aria-pressed={lateOnly}
+                  onClick={() => setLateOnly(!lateOnly)}
+                >
+                  Late{all.some((d) => d.late) ? ` · ${all.filter((d) => d.late).length}` : ''}
+                </button>
+                <span className="cp-meta num">
+                  {shown.length} / {all.length}
                 </span>
-              )}
-              <input
-                type="search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search customer, reference or area"
-                aria-label="Search deliveries"
-              />
-            </div>
-            <select
-              className="filter-select"
-              value={city}
-              aria-label="City"
-              onChange={(e) => {
-                setCity(e.target.value);
-                setDriverId('');
-              }}
-            >
-              <option value="">All cities</option>
-              {[...new Set((data.drivers ?? []).map((d) => d.city))].map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
-            <select
-              className="filter-select"
-              value={driverId}
-              aria-label="Driver"
-              onChange={(e) => setDriverId(e.target.value)}
-            >
-              <option value="">All drivers</option>
-              {(data.drivers ?? [])
-                .filter((d) => !city || d.city === city)
-                .map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.name} · {d.city}
-                  </option>
-                ))}
-            </select>
-            <button
-              className="btn btn-small btn-toggle"
-              aria-pressed={todoOnly}
-              onClick={() => setTodoOnly(!todoOnly)}
-            >
-              To approve
-            </button>
-            <button
-              className="btn btn-small btn-toggle"
-              aria-pressed={lateOnly}
-              onClick={() => setLateOnly(!lateOnly)}
-            >
-              Late{all.some((d) => d.late) ? ` · ${all.filter((d) => d.late).length}` : ''}
-            </button>
-            <span className="cp-meta num">
-              {shown.length} / {all.length}
-            </span>
-            <div className="switcher" role="group" aria-label="View">
+              </>
+            )}
+            {view === 'needs' && account && (
+              <span className="facet day-switch">
+                <button aria-label="Previous day" onClick={() => void goToDay(-1)}>
+                  ‹
+                </button>
+                {dayLabel(data.service_date, today)}
+                <button aria-label="Next day" onClick={() => void goToDay(1)}>
+                  ›
+                </button>
+              </span>
+            )}
+            <div className="switcher view-tabs" role="group" aria-label="View">
+              <button
+                className="switcher-text"
+                aria-pressed={view === 'needs'}
+                onClick={() => setView('needs')}
+              >
+                Needs you
+              </button>
               <button
                 aria-pressed={view === 'kanban'}
                 aria-label="Board"
@@ -344,7 +341,7 @@ export default function Operations({ token }: { token: string }) {
 
       <div className={`workspace ${phones ? 'with-phones' : ''}`}>
         <main className="view">
-          {data && !current && !adding && account && (
+          {data && !current && !adding && account && view !== 'needs' && (
             <ol className="guide" aria-label="Try it">
               <li>
                 <b>1</b> Press New delivery and name the customer and driver by email
@@ -356,24 +353,6 @@ export default function Operations({ token }: { token: string }) {
                 <b>3</b> Tick what the driver needs; it appears on their route
               </li>
             </ol>
-          )}
-          {data && !current && !adding && !account && (
-            <ol className="guide" aria-label="Try it">
-              <li>
-                <b>1</b> Reply as the customer on their phone, or press Test demo
-              </li>
-              <li>
-                <b>2</b> Open the card under To approve and tap ✓ on what the driver needs
-              </li>
-              <li>
-                <b>3</b> Switch to the driver’s phone to see the note
-              </li>
-            </ol>
-          )}
-          {demoNote && (
-            <p className="demo-note" role="status">
-              {demoNote}
-            </p>
           )}
           {error && (
             <div className="notice notice-error" role="alert">
@@ -411,11 +390,25 @@ export default function Operations({ token }: { token: string }) {
                   onChanged={refresh}
                   aiOn={Boolean(health?.ai_configured)}
                 />
+              ) : online ? (
+                <p className="loading" role="status">
+                  Loading the latest version of this delivery…
+                </p>
               ) : (
                 <p className="notice notice-warning">
                   Reconnect and refresh to work on this delivery.
                 </p>
               )
+            ) : view === 'needs' ? (
+              <NeedsYou
+                token={token}
+                canWrite={readyToWrite}
+                aiOn={Boolean(health?.ai_configured)}
+                demo={!account}
+                empty={all.length === 0}
+                onOpen={setOpen}
+                onChanged={refresh}
+              />
             ) : (
               <>
                 {all.length === 0 ? (
