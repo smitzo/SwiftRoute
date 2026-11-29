@@ -16,7 +16,7 @@ SwiftRoute is a fictional courier: about 500 deliveries a day across Pune, Mumba
 
 **Why AI?** A driver could read *"I'm only home after 4"*, but only at the door, once the visit has already failed. The model turns free text, in English, Hinglish or Marathi, with several instructions and conditions in one message, into times and instructions that code can check against the booked slot and the shift at 9:00. Hundreds of replies become a short list of deliveries that need a decision.
 
-**Dispatcher view**, **Driver view** and **Customer view**, side by side at the top of every demo page, switch between three views of the same day, so a change in one shows in the others. **New demo day** starts over. To run it locally instead, see [Run locally](#run-locally).
+**Customer view**, **Driver view** and **Dispatcher view**, side by side in that order at the top of every demo page, switch between three views of the same day, so a change in one shows in the others. **New demo day** starts over. To run it locally instead, see [Run locally](#run-locally).
 
 **With your own emails** (under **More ways to try** on the entry page). An email is one person in every role: its office (deliveries it dispatches), its route (stops assigned to it as driver) and its deliveries (as customer). The entry page shows these steps too:
 
@@ -44,10 +44,10 @@ The assignment names four problems. SwiftRoute addresses each, using AI only whe
 
 Three pages share one example day:
 
-- **Office** (`/operations`): opens on **Needs you**, the deliveries that need the dispatcher grouped as Would fail, Needs a decision, Fine as booked, Waiting for the customer and Nothing to do, each with one sentence, the reasoning and one action. The same deliveries are also on a **board** by stage (No reply, To approve, Waiting for customer, Ready, Delivered) or a **list**, with search, city, driver, To approve and Late filters. A delivery opens as a record: stage bar, time decision buttons, suggestion chips and the **driver's note**, beside the customer's messages and the activity log. The **Phones** column shows the real customer and driver pages.
-- **Driver** (`/driver`): today's stops in the driver's order with the approved note lines only, Delivered, and move up or down.
 - **Customer** (`/customer`, one link per delivery): the delivery, route progress, offered times as buttons, the team's replies, and one box to reply in their own words.
-- **Account** (`/` when signed in with an email): the email's office days, its routes as driver and its deliveries as customer, each opening the pages above. An email's office adds deliveries with **New delivery**, one office per day. `accounts.email` is the primary key that office days, drivers and deliveries reference, so a name or assignment follows the email everywhere, including to someone who signs up after being assigned.
+- **Driver** (`/driver`): today's stops in the driver's order with the approved note lines only, Delivered, and move up or down.
+- **Office** (`/operations`): opens on **Needs you**, the deliveries that need the dispatcher grouped as Would fail, Needs a decision, Fine as booked, Waiting for the customer and Nothing to do, each with one sentence, the reasoning and one action. The same deliveries are also on a **board** by stage (No reply, To approve, Waiting for customer, Ready, Delivered) or a **list**, with search, city, driver, To approve and Late filters. A delivery opens as a record: stage bar, time decision buttons, suggestion chips and the **driver's note**, beside the customer's messages and the activity log. The **Phones** column shows the real customer and driver pages.
+- **Account** (`/` when signed in with an email): the email's deliveries as customer, its routes as driver and its office days, each opening the pages above. An email's office adds deliveries with **New delivery**, one office per day. `accounts.email` is the primary key that office days, drivers and deliveries reference, so a name or assignment follows the email everywhere, including to someone who signs up after being assigned.
 
 The flow: a reply arrives → the model proposes facts, each with an exact quote → code checks the quote and the times, and compares the customer's time with the booked slot and the driver's shift → **Needs you** says which deliveries would fail and offers the fix → staff approve lines and times → the driver sees only those.
 

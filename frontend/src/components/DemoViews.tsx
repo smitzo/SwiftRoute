@@ -1,6 +1,7 @@
 import { roleLink, viewLabels, type DemoSession, type Role } from '../lib/demoSession';
 
-const VIEWS: Role[] = ['dispatcher', 'driver', 'customer'];
+// The story's order: the customer replies, the driver delivers, the dispatcher decides.
+const VIEWS: Role[] = ['customer', 'driver', 'dispatcher'];
 
 /** The three views of one demo day, side by side in one line; the open one is marked. */
 export default function DemoViews({

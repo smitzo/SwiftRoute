@@ -13,7 +13,7 @@ import {
 } from '../lib/account';
 import type { AccountOverview } from '../types/delivery';
 
-/** Everything one email is part of: its office days, its routes and its deliveries. */
+/** Everything one email is part of: its deliveries, its routes and its office days. */
 export default function Account() {
   const session = readAccount();
   const token = session?.token;
@@ -77,7 +77,7 @@ export default function Account() {
       </header>
       <main className="account-main">
         <div className="account-intro">
-          <h1>Your office, route and deliveries</h1>
+          <h1>Your deliveries, route and office</h1>
           <p className="muted">
             Everything linked to <b>{session.email}</b>. A dispatcher who enters this email as the
             driver or the customer puts the delivery here.
@@ -89,6 +89,75 @@ export default function Account() {
           </div>
         )}
         <div className="account-grid">
+          <section className="panel" aria-labelledby="deliveries-heading">
+            <div className="panel-heading">
+              <h2 id="deliveries-heading">Your deliveries</h2>
+              <span className="counter">as customer</span>
+            </div>
+            {data && data.deliveries.length === 0 ? (
+              <Empty title="No deliveries for you yet">
+                They appear here when a dispatcher enters {session.email} as the customer.
+              </Empty>
+            ) : (
+              <ul className="account-list section-body">
+                {data?.deliveries.map((d) => (
+                  <li key={d.token}>
+                    <span>
+                      <strong>
+                        <span className="num">{d.reference}</span> · {dayLabel(d.date, today)}{' '}
+                        <span className="num">{windowLabel(d.accepted_start, d.accepted_end)}</span>
+                      </strong>
+                      <small>
+                        {d.address}, {d.neighborhood} · driver {d.driver}
+                      </small>
+                    </span>
+                    <span
+                      className={`chip ${
+                        d.status === 'delivered' ? 'chip-ok' : d.late ? 'chip-bad' : 'chip-plain'
+                      }`}
+                    >
+                      {d.status === 'delivered' ? 'Delivered' : d.late ? 'Late' : 'On the way'}
+                    </span>
+                    <a href={customerLink(d.token)}>Open</a>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <section className="panel" aria-labelledby="route-heading">
+            <div className="panel-heading">
+              <h2 id="route-heading">Your route</h2>
+              <span className="counter">as driver</span>
+            </div>
+            {data && data.routes.length === 0 ? (
+              <Empty title="No stops assigned to you yet">
+                They appear here when a dispatcher enters {session.email} as the driver.
+              </Empty>
+            ) : (
+              <ul className="account-list section-body">
+                {data?.routes.map((r) => (
+                  <li key={r.token}>
+                    <span>
+                      <strong>{dayLabel(r.date, today)}</strong>
+                      <small>
+                        {r.city} · shift{' '}
+                        <span className="num">
+                          {clock(r.shift_start)}–{clock(r.shift_end)}
+                        </span>
+                        {r.office ? ` · ${r.office}’s office` : ''}
+                      </small>
+                    </span>
+                    <span className="muted num">
+                      {r.delivered}/{r.stops} delivered
+                    </span>
+                    <a href={driverLink(r.token)}>Open route</a>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
           <section className="panel" aria-labelledby="office-heading">
             <div className="panel-heading">
               <h2 id="office-heading">Your office</h2>
@@ -145,75 +214,6 @@ export default function Account() {
                 </ul>
               )}
             </div>
-          </section>
-
-          <section className="panel" aria-labelledby="route-heading">
-            <div className="panel-heading">
-              <h2 id="route-heading">Your route</h2>
-              <span className="counter">as driver</span>
-            </div>
-            {data && data.routes.length === 0 ? (
-              <Empty title="No stops assigned to you yet">
-                They appear here when a dispatcher enters {session.email} as the driver.
-              </Empty>
-            ) : (
-              <ul className="account-list section-body">
-                {data?.routes.map((r) => (
-                  <li key={r.token}>
-                    <span>
-                      <strong>{dayLabel(r.date, today)}</strong>
-                      <small>
-                        {r.city} · shift{' '}
-                        <span className="num">
-                          {clock(r.shift_start)}–{clock(r.shift_end)}
-                        </span>
-                        {r.office ? ` · ${r.office}’s office` : ''}
-                      </small>
-                    </span>
-                    <span className="muted num">
-                      {r.delivered}/{r.stops} delivered
-                    </span>
-                    <a href={driverLink(r.token)}>Open route</a>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-
-          <section className="panel" aria-labelledby="deliveries-heading">
-            <div className="panel-heading">
-              <h2 id="deliveries-heading">Your deliveries</h2>
-              <span className="counter">as customer</span>
-            </div>
-            {data && data.deliveries.length === 0 ? (
-              <Empty title="No deliveries for you yet">
-                They appear here when a dispatcher enters {session.email} as the customer.
-              </Empty>
-            ) : (
-              <ul className="account-list section-body">
-                {data?.deliveries.map((d) => (
-                  <li key={d.token}>
-                    <span>
-                      <strong>
-                        <span className="num">{d.reference}</span> · {dayLabel(d.date, today)}{' '}
-                        <span className="num">{windowLabel(d.accepted_start, d.accepted_end)}</span>
-                      </strong>
-                      <small>
-                        {d.address}, {d.neighborhood} · driver {d.driver}
-                      </small>
-                    </span>
-                    <span
-                      className={`chip ${
-                        d.status === 'delivered' ? 'chip-ok' : d.late ? 'chip-bad' : 'chip-plain'
-                      }`}
-                    >
-                      {d.status === 'delivered' ? 'Delivered' : d.late ? 'Late' : 'On the way'}
-                    </span>
-                    <a href={customerLink(d.token)}>Open</a>
-                  </li>
-                ))}
-              </ul>
-            )}
           </section>
         </div>
         {!data && !error && (

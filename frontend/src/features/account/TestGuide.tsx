@@ -7,9 +7,8 @@ export default function TestGuide({ open = true }: { open?: boolean }) {
       </summary>
       <div className="section-body">
         <p className="muted">
-          An email is one person everywhere: the same address is the dispatcher’s office, the
-          driver’s route and the customer’s deliveries. Use made-up addresses such as the ones
-          below.
+          An email is one person everywhere: the same address is the customer’s deliveries, the
+          driver’s route and the dispatcher’s office. Use made-up addresses such as the ones below.
         </p>
         <ol className="guide-steps">
           <li>
