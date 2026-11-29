@@ -416,7 +416,7 @@ fieldset.unboxed {
   flex: none;
 }
 
-/* Demo role switcher, shown only to the visitor who started the example */
+/* Bar above demo and account pages, shown only to the visitor who opened them */
 .role-bar {
   display: flex;
   flex-wrap: wrap;
@@ -429,6 +429,25 @@ fieldset.unboxed {
   background: var(--ink);
   color: var(--surface);
   font-size: var(--type-xs);
+}
+/* Interactive demo bar: label, the three views in one line, New demo day. */
+.demo-bar-label {
+  font-weight: 600;
+}
+.demo-bar-new {
+  color: var(--surface);
+  opacity: 0.8;
+}
+@media (max-width: 640px) {
+  /* The three views take a line of their own, still side by side. */
+  .demo-bar .view-switch {
+    order: 3;
+    flex: 1 1 100%;
+  }
+  .demo-bar .view-switch .view-button {
+    flex: 1 1 0;
+    padding-inline: 4px;
+  }
 }
 .role-links {
   display: flex;

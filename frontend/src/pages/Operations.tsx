@@ -193,7 +193,7 @@ export default function Operations({ token }: { token: string }) {
             Phones
           </button>
           <a className="btn btn-ghost btn-small" href={account ? '/' : '/?demo'}>
-            {account ? 'Your account' : 'New example'}
+            {account ? 'Your account' : 'New demo day'}
           </a>
         </div>
       </header>

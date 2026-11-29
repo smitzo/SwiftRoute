@@ -6,15 +6,15 @@ SwiftRoute is a fictional courier: about 500 deliveries a day across Pune, Mumba
 
 ## Try it
 
-**Live demo:** _link added after deployment_. No account, payment or installation is needed. The free host may take up to a minute to wake on the first visit.
+**Live demo:** https://swiftroutedep.vercel.app. No account, payment or installation is needed. The free host may take up to a minute to wake on the first visit.
 
-1. Type a name if you like (optional; it only labels you in this demo) and choose **Demo dispatcher**. A fresh day of 18 deliveries opens, already running, and six sample customer replies are read by the model.
+1. Press **Start interactive demo**. One fictional day of 18 deliveries opens in the **Dispatcher view**, already running, and six sample customer replies are read by the model.
 2. Open a card under **To approve**. The customer's words are highlighted beside each suggestion. Tap ✓ to add a line to the driver's note, ✕ to leave it out, or write a line yourself.
 3. For SR-142 the customer asks for a time after the driver's shift: press **Offer times**, switch the **Phones** column to the customer, pick a time, then **Accept** it in the office.
-4. Switch the phone to **Driver**: only the approved lines appear. Press **Delivered**; it also works offline and is sent on reconnect.
+4. Press **Driver view** at the top: only the approved lines appear. Press **Delivered**; it also works offline and is sent on reconnect.
 5. Type your own message on the customer phone, or press **Reply** on a message in the office and try **Draft with AI**.
 
-The bar at the top of every page switches between dispatcher, driver and customer for the same day. To run it locally instead, see [Run locally](#run-locally).
+**Dispatcher view**, **Driver view** and **Customer view**, side by side at the top of every demo page, switch between three views of the same day, so a change in one shows in the others. **New demo day** starts over. To run it locally instead, see [Run locally](#run-locally).
 
 **With your own emails.** An email is one person in every role: its office (deliveries it dispatches), its route (stops assigned to it as driver) and its deliveries (as customer). The entry page shows these steps too:
 

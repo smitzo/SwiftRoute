@@ -1,5 +1,5 @@
 import { readLocal, writeLocal } from './storage';
-import { customerLink, driverLink } from './api';
+import { api, customerLink, driverLink } from './api';
 import type { Example } from '../types/delivery';
 
 export type Role = 'dispatcher' | 'driver' | 'customer';
@@ -25,15 +25,22 @@ export function saveSession(example: Example, name: string, role: Role) {
   writeLocal(KEY, session);
   return session;
 }
-export function clearSession() {
-  writeLocal(KEY, null);
-}
 
-export const roleLabels: Record<Role, string> = {
-  dispatcher: 'Dispatcher',
-  driver: 'Driver',
-  customer: 'Customer',
+export const viewLabels: Record<Role, string> = {
+  dispatcher: 'Dispatcher view',
+  driver: 'Driver view',
+  customer: 'Customer view',
 };
+
+/** Create one demo day that all three views share, ready to open in the office. */
+export async function startDemo() {
+  const example = await api<Example>('/api/examples', undefined, { role: 'dispatcher' });
+  const session = saveSession(example, '', 'dispatcher');
+  // The office should open with real work on it: load the six sample replies, which the
+  // server reads in the background. A failure here only means an emptier board.
+  await api('/api/operations/demo-replies', example.staff_token, {}).catch(() => null);
+  return session;
+}
 export function roleLink(session: DemoSession, role: Role) {
   if (role === 'driver') return driverLink(session.driver);
   if (role === 'customer') return customerLink(session.customer);
