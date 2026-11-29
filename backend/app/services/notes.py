@@ -1,9 +1,54 @@
+from collections import defaultdict
 from datetime import timezone
 
 from sqlalchemy import func, select
 
 from backend.app.db.models import Fact, Message, NoteLine, TeamReply, WindowRequest
 from backend.app.services.driver_notes import driver_note
+
+
+class DeliveryRecords:
+    """The rows stage() and delivery_view() read, for a set of deliveries.
+
+    Each kind is loaded on first use with one query for all the deliveries, so the office
+    board costs a handful of queries however many deliveries the day has, and a single
+    delivery loads only what it needs.
+    """
+
+    QUERIES = {
+        "messages": lambda ids: select(Message).where(Message.delivery_id.in_(ids)),
+        "facts": lambda ids: (
+            select(Fact).where(Fact.delivery_id.in_(ids)).order_by(Fact.created_at)
+        ),
+        "windows": lambda ids: (
+            select(WindowRequest)
+            .where(WindowRequest.delivery_id.in_(ids))
+            .order_by(WindowRequest.created_at)
+        ),
+        "lines": lambda ids: (
+            select(NoteLine)
+            .where(NoteLine.delivery_id.in_(ids))
+            .order_by(NoteLine.position, NoteLine.created_at)
+        ),
+        "replies": lambda ids: (
+            select(TeamReply)
+            .where(TeamReply.delivery_id.in_(ids), TeamReply.message_id.is_not(None))
+            .order_by(TeamReply.sent_at)
+        ),
+    }
+
+    def __init__(self, session, delivery_ids):
+        self.session = session
+        self.ids = list(delivery_ids)
+        self.loaded = {}
+
+    def of(self, kind, delivery_id):
+        if kind not in self.loaded:
+            grouped = defaultdict(list)
+            for row in self.session.scalars(self.QUERIES[kind](self.ids)):
+                grouped[row.delivery_id].append(row)
+            self.loaded[kind] = grouped
+        return self.loaded[kind].get(delivery_id, [])
 
 
 def aware(value):
@@ -50,14 +95,15 @@ def drop_lines_for_facts(session, fact_ids):
         session.delete(line)
 
 
-def stage(session, delivery) -> str:
+def stage(session, delivery, records=None) -> str:
     """Where the delivery stands for the office board."""
     if delivery.status == "delivered":
         return "delivered"
-    messages = session.scalars(select(Message).where(Message.delivery_id == delivery.id)).all()
+    records = records or DeliveryRecords(session, [delivery.id])
+    messages = records.of("messages", delivery.id)
     if not messages:
         return "no_reply"
-    facts = session.scalars(select(Fact).where(Fact.delivery_id == delivery.id)).all()
+    facts = records.of("facts", delivery.id)
     offered = bool(delivery.offered_windows)
     open_facts = [
         f
@@ -66,23 +112,15 @@ def stage(session, delivery) -> str:
         # Once times are offered, the customer's original time request waits on their choice.
         and not (f.kind == "delivery_window" and offered)
     ]
-    request = session.scalar(
-        select(WindowRequest.id).where(
-            WindowRequest.delivery_id == delivery.id, WindowRequest.state == "pending"
-        )
-    )
+    request = any(w.state == "pending" for w in records.of("windows", delivery.id))
     # A line staff write themselves after a reply counts as handling that reply.
     written = [
-        aware(line.created_at) for line in note_lines(session, delivery.id) if line.fact_id is None
+        aware(line.created_at) for line in records.of("lines", delivery.id) if line.fact_id is None
     ]
     # The latest reply to each message decides: an answer handles it, while a holding reply
     # ("we'll check and get back to you") is outstanding work even if the message has facts.
     latest_reply = {}
-    for reply in session.scalars(
-        select(TeamReply)
-        .where(TeamReply.delivery_id == delivery.id, TeamReply.message_id.is_not(None))
-        .order_by(TeamReply.sent_at)
-    ):
+    for reply in records.of("replies", delivery.id):
         latest_reply[reply.message_id] = reply
     answered = {mid for mid, reply in latest_reply.items() if not reply.follow_up}
     by_id = {m.id: m for m in messages}

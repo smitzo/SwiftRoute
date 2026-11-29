@@ -9,7 +9,7 @@ from backend.app.api.dependencies import SessionDep
 from backend.app.db.models import CaseEvent, Delivery, Driver
 from backend.app.services.accounts import add_delivery, clean_name, normalise_email
 from backend.app.services.demo_data import minutes
-from backend.app.services.notes import stage
+from backend.app.services.notes import DeliveryRecords, stage
 from backend.app.services.presenters import delivery_view, example_now, iso
 from backend.app.services.route import reorder
 
@@ -112,12 +112,15 @@ def stops(run: StaffRun, session: SessionDep):
         session.scalars(select(Delivery).where(Delivery.run_id == run.id)).all(),
         key=lambda d: (rank.get(d.driver_id, len(rank)), d.position, d.reference),
     )
+    # One load per kind of record for the whole day, not one per delivery: on a remote
+    # database each query costs a network round trip.
+    records = DeliveryRecords(session, [d.id for d in deliveries])
     rows = []
     for d in deliveries:
-        current = stage(session, d)
+        current = stage(session, d, records)
         rows.append(
             {
-                **delivery_view(session, d),
+                **delivery_view(session, d, records),
                 "stage": current,
                 "pending": current == "to_approve",
             }
