@@ -1,12 +1,14 @@
 from typing import Literal
 
-from fastapi import APIRouter
-from pydantic import BaseModel, Field, field_validator
+from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel, Field, field_validator, model_validator
 from sqlalchemy import func, select
 
 from backend.app.api.auth import StaffRun, staff_delivery
 from backend.app.api.dependencies import SessionDep
 from backend.app.db.models import CaseEvent, Delivery, Driver
+from backend.app.services.accounts import add_delivery, clean_name, normalise_email
+from backend.app.services.demo_data import minutes
 from backend.app.services.notes import stage
 from backend.app.services.presenters import delivery_view, example_now, iso
 from backend.app.services.route import reorder
@@ -30,6 +32,63 @@ class CompletionInput(BaseModel):
         return value
 
 
+def clock_minute(value):
+    """HH:MM to minutes after midnight; empty means not set."""
+    if value in (None, ""):
+        return None
+    try:
+        hours, mins = value.split(":")
+        minute = minutes(value)
+    except ValueError as exc:
+        raise ValueError("Use a time such as 14:30.") from exc
+    if not (len(hours) == 2 and len(mins) == 2 and 0 <= minute <= 1440 and int(mins) < 60):
+        raise ValueError("Use a time such as 14:30.")
+    return minute
+
+
+class NewDelivery(BaseModel):
+    """A delivery a signed-in dispatcher adds; people are named by email."""
+
+    customer_email: str = Field(max_length=320)
+    customer_name: str | None = Field(default=None, max_length=80)
+    address: str = Field(min_length=3, max_length=240)
+    area: str = Field(min_length=2, max_length=80)
+    driver_email: str = Field(max_length=320)
+    driver_name: str | None = Field(default=None, max_length=80)
+    city: str = Field(default="Pune", min_length=2, max_length=80)
+    window_start: int | None = None
+    window_end: int | None = None
+    shift_start: int = 9 * 60
+    shift_end: int = 18 * 60
+
+    @field_validator("customer_email", "driver_email")
+    @classmethod
+    def email_key(cls, value):
+        return normalise_email(value)
+
+    @field_validator("customer_name", "driver_name", "address", "area", "city")
+    @classmethod
+    def tidy(cls, value):
+        return clean_name(value)
+
+    @field_validator("window_start", "window_end", "shift_start", "shift_end", mode="before")
+    @classmethod
+    def minute(cls, value):
+        return clock_minute(value) if isinstance(value, str) or value is None else value
+
+    @model_validator(mode="after")
+    def times(self):
+        if not self.address or not self.area or not self.city:
+            raise ValueError("Enter the address, area and city.")
+        if (self.window_start is None) != (self.window_end is None):
+            raise ValueError("Give both ends of the delivery time, or leave both empty.")
+        if self.window_start is not None and self.window_end <= self.window_start:
+            raise ValueError("The delivery time must end after it starts.")
+        if self.shift_end <= self.shift_start:
+            raise ValueError("The driver's shift must end after it starts.")
+        return self
+
+
 def run_drivers(session, run_id):
     """Drivers in a stable order: the one with the main demo delivery (lowest reference) first."""
     first_reference = (
@@ -45,7 +104,8 @@ def run_drivers(session, run_id):
 @router.get("/stops")
 def stops(run: StaffRun, session: SessionDep):
     drivers = run_drivers(session, run.id)
-    driver = drivers[0]
+    # A new account office starts with no drivers until its first delivery.
+    driver = drivers[0] if drivers else None
     rank = {d.id: i for i, d in enumerate(drivers)}
     # Each driver's route in that driver's order, the main route first.
     deliveries = sorted(
@@ -63,12 +123,14 @@ def stops(run: StaffRun, session: SessionDep):
             }
         )
     return {
-        "driver_token": driver.access_token,
+        "driver_token": driver.access_token if driver else None,
         "staff_name": run.staff_name,
+        "owner_email": run.owner_email,
         "demo_clock": example_now(run).strftime("%H:%M") if run.clock_offset_minutes else None,
         "service_date": run.service_date,
         "timezone": run.timezone,
-        "driver": {
+        "driver": driver
+        and {
             "name": driver.name,
             "city": driver.city,
             "shift_start": driver.shift_start,
@@ -96,9 +158,18 @@ def reorder_stops(payload: OrderInput, run: StaffRun, session: SessionDep):
     target = payload.delivery_id and session.scalar(
         select(Delivery).where(Delivery.id == payload.delivery_id, Delivery.run_id == run.id)
     )
-    driver_id = target.driver_id if target else run_drivers(session, run.id)[0].id
+    drivers = run_drivers(session, run.id)
+    if not target and not drivers:
+        raise HTTPException(409, "There is no route to reorder yet.")
+    driver_id = target.driver_id if target else drivers[0].id
     reorder(session, run.id, driver_id, payload.action, payload.delivery_id, "staff")
     return stops(run, session)
+
+
+@router.post("/deliveries", status_code=201)
+def create_delivery(payload: NewDelivery, run: StaffRun, session: SessionDep):
+    delivery = add_delivery(session, run, payload.model_dump())
+    return delivery_view(session, delivery)
 
 
 @router.post("/deliveries/{delivery_id}/complete")

@@ -6,7 +6,7 @@ from sqlalchemy import select
 
 from backend.app.api.dependencies import SessionDep
 from backend.app.core.tokens import token_hash
-from backend.app.db.models import Delivery, Driver, Run
+from backend.app.db.models import AccountSession, Delivery, Driver, OfficeLink, Run
 
 bearer = HTTPBearer(auto_error=False)
 Credentials = Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)]
@@ -19,9 +19,15 @@ def require_token(credentials: HTTPAuthorizationCredentials | None) -> str:
 
 
 def staff_run(credentials: Credentials, session: SessionDep) -> Run:
-    run = session.scalar(
-        select(Run).where(Run.staff_token_hash == token_hash(require_token(credentials)))
-    )
+    digest = token_hash(require_token(credentials))
+    run = session.scalar(select(Run).where(Run.staff_token_hash == digest))
+    if run is None:
+        # A signed-in account's link to one of its office days.
+        run = session.scalar(
+            select(Run)
+            .join(OfficeLink, OfficeLink.run_id == Run.id)
+            .where(OfficeLink.token_hash == digest)
+        )
     if run is None:
         raise HTTPException(401, "This staff link is invalid.")
     return run
@@ -43,7 +49,17 @@ def driver_access(credentials: Credentials, session: SessionDep) -> Driver:
     return driver
 
 
+def signed_in(credentials: Credentials, session: SessionDep) -> AccountSession:
+    if not credentials:
+        raise HTTPException(401, "Sign in with your email first.")
+    account_session = session.get(AccountSession, token_hash(credentials.credentials))
+    if account_session is None:
+        raise HTTPException(401, "You have been signed out. Sign in with your email again.")
+    return account_session
+
+
 StaffRun = Annotated[Run, Depends(staff_run)]
+SignedIn = Annotated[AccountSession, Depends(signed_in)]
 DriverAccess = Annotated[Driver, Depends(driver_access)]
 CustomerDelivery = Annotated[Delivery, Depends(customer_delivery)]
 

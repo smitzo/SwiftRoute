@@ -40,7 +40,9 @@ def start_example(
 ):
     # Example creation needs no account, so a daily cap protects the shared demo database.
     today = datetime.combine(datetime.now(timezone.utc).date(), time.min, tzinfo=timezone.utc)
-    created = session.scalar(select(func.count(Run.id)).where(Run.created_at >= today))
+    created = session.scalar(
+        select(func.count(Run.id)).where(Run.created_at >= today, Run.owner_email.is_(None))
+    )
     if created >= request.app.state.settings.daily_example_limit:
         raise HTTPException(
             429, "Today's demo examples are used up. Please use an existing link or try tomorrow."

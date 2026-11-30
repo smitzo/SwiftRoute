@@ -49,6 +49,7 @@ class Settings:
     run_call_limit: int = 20
     delivery_call_limit: int = 6
     daily_example_limit: int = 200
+    daily_signup_limit: int = 200
     # Start example days "in progress" at the current local time (off in tests for determinism).
     live_example_clock: bool = False
     max_message_length: int = 2000
@@ -74,6 +75,7 @@ class Settings:
             ("RUN_CALL_LIMIT", self.run_call_limit),
             ("DELIVERY_CALL_LIMIT", self.delivery_call_limit),
             ("DAILY_EXAMPLE_LIMIT", self.daily_example_limit),
+            ("DAILY_SIGNUP_LIMIT", self.daily_signup_limit),
         ):
             if value < 0:
                 raise ValueError(f"{key} must be a nonnegative integer; 0 disables it.")
@@ -106,6 +108,7 @@ class Settings:
             run_call_limit=number(values, "RUN_CALL_LIMIT", "20", int),
             delivery_call_limit=number(values, "DELIVERY_CALL_LIMIT", "6", int),
             daily_example_limit=number(values, "DAILY_EXAMPLE_LIMIT", "200", int),
+            daily_signup_limit=number(values, "DAILY_SIGNUP_LIMIT", "200", int),
             live_example_clock=values.get("LIVE_EXAMPLE_CLOCK", "true").strip().lower()
             in {"1", "true", "yes", "on"},
             app_env=values.get("APP_ENV", "local").strip(),

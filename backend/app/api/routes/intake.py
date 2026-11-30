@@ -284,6 +284,8 @@ def load_demo_replies(
 
     Submission IDs are derived from the run, so loading twice returns the same replies.
     """
+    if run.owner_email:
+        raise HTTPException(409, "Sample replies belong to the one-click demo example.")
     deliveries = {
         d.reference: d
         for d in session.scalars(select(Delivery).where(Delivery.run_id == run.id)).all()
