@@ -89,5 +89,5 @@ def test_board_query_count_does_not_grow_with_deliveries(client):
         board = client.get("/api/operations/stops", headers=staff).json()
     finally:
         event.remove(engine, "before_cursor_execute", count)
-    assert len(board["stops"]) + len(board["completed"]) == 18
+    assert len(board["stops"]) + len(board["completed"]) == 8
     assert len(queries) <= 15, len(queries)

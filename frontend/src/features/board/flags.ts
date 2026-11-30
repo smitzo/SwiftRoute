@@ -34,7 +34,7 @@ export const blockingFlags = new Set([
 ]);
 
 /** The single most important problem, in a sentence. */
-export function problemOf(fact: Fact): { text: string; blocking: boolean } | null {
+export function problemOf(fact: Pick<Fact, 'flags'>): { text: string; blocking: boolean } | null {
   const flag = fact.flags.find((f) => blockingFlags.has(f)) ?? fact.flags[0];
   if (!flag) return null;
   return { text: problems[flag] || flag.replaceAll('_', ' '), blocking: blockingFlags.has(flag) };

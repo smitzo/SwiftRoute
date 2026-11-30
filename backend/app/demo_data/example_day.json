@@ -1,5 +1,5 @@
 {
-  "_note": "Fictional example day across SwiftRoute's three cities. All people, addresses and times are made up. The first driver's first stop (SR-142) is the main demo delivery.",
+  "_note": "Fictional example day: one Pune driver's eight stops, small enough to follow in a demo. All people, addresses and times are made up. The first stop (SR-142) is the main demo delivery.",
   "timezone": "Asia/Kolkata",
   "drivers": [
     {
@@ -83,119 +83,6 @@
           "customer_name": "Aarav Paul",
           "address": "Westfield Annex",
           "neighborhood": "Baner",
-          "window": null
-        }
-      ]
-    },
-    {
-      "name": "Farah Sheikh",
-      "city": "Mumbai",
-      "shift_start": "10:00",
-      "shift_end": "19:00",
-      "stops": [
-        {
-          "reference": "SR-201",
-          "customer_name": "Rohan Kapoor",
-          "address": "Sea Breeze CHS, flat 1203",
-          "neighborhood": "Bandra West",
-          "window": [
-            "11:00",
-            "12:00"
-          ]
-        },
-        {
-          "reference": "SR-202",
-          "customer_name": "Zoya Merchant",
-          "address": "Orchid Plaza, shop 14",
-          "neighborhood": "Andheri East",
-          "window": [
-            "12:00",
-            "13:00"
-          ]
-        },
-        {
-          "reference": "SR-203",
-          "customer_name": "Vikram Iyer",
-          "address": "Hiranandani Gardens, Building 7",
-          "neighborhood": "Powai",
-          "window": [
-            "14:00",
-            "15:00"
-          ]
-        },
-        {
-          "reference": "SR-204",
-          "customer_name": "Leena D'Souza",
-          "address": "St. Paul's Lane, house 22",
-          "neighborhood": "Bandra West",
-          "window": [
-            "16:00",
-            "17:00"
-          ]
-        },
-        {
-          "reference": "SR-205",
-          "customer_name": "Arjun Bhatt",
-          "address": "Marol Industrial Estate, unit 5",
-          "neighborhood": "Andheri East",
-          "window": [
-            "17:00",
-            "18:00"
-          ]
-        }
-      ]
-    },
-    {
-      "name": "Kavya Reddy",
-      "city": "Bengaluru",
-      "shift_start": "09:00",
-      "shift_end": "17:00",
-      "stops": [
-        {
-          "reference": "SR-301",
-          "customer_name": "Nikhil Rao",
-          "address": "Prestige Lakeside, tower 4",
-          "neighborhood": "Whitefield",
-          "window": [
-            "10:00",
-            "11:00"
-          ]
-        },
-        {
-          "reference": "SR-302",
-          "customer_name": "Meera Pillai",
-          "address": "100 Feet Road, 2nd floor",
-          "neighborhood": "Indiranagar",
-          "window": [
-            "11:00",
-            "12:00"
-          ]
-        },
-        {
-          "reference": "SR-303",
-          "customer_name": "Sanjay Hegde",
-          "address": "Koramangala 5th Block, house 41",
-          "neighborhood": "Koramangala",
-          "window": [
-            "13:00",
-            "14:00"
-          ]
-        },
-        {
-          "reference": "SR-304",
-          "customer_name": "Tara Menon",
-          "address": "ITPL Main Road, Gate 3",
-          "neighborhood": "Whitefield",
-          "window": [
-            "15:00",
-            "16:00"
-          ]
-        },
-        {
-          "reference": "SR-305",
-          "customer_name": "Imran Khan",
-          "address": "CMH Road, flat 6B",
-          "neighborhood": "Indiranagar",
           "window": null
         }
       ]

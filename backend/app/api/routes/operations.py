@@ -8,6 +8,7 @@ from backend.app.api.auth import StaffRun, staff_delivery
 from backend.app.api.dependencies import SessionDep
 from backend.app.db.models import CaseEvent, Delivery, Driver
 from backend.app.services.accounts import add_delivery, clean_name, normalise_email
+from backend.app.services.attention import attention
 from backend.app.services.demo_data import minutes
 from backend.app.services.notes import DeliveryRecords, stage
 from backend.app.services.presenters import delivery_view, example_now, iso
@@ -155,6 +156,17 @@ def stops(run: StaffRun, session: SessionDep):
         "stops": [d for d in rows if d["status"] != "delivered"],
         "completed": [d for d in rows if d["status"] == "delivered"],
     }
+
+
+@router.get("/attention")
+def needs_you(run: StaffRun, session: SessionDep):
+    """The deliveries that need the dispatcher, each with the reason and one action."""
+    rank = {d.id: i for i, d in enumerate(run_drivers(session, run.id))}
+    deliveries = sorted(
+        session.scalars(select(Delivery).where(Delivery.run_id == run.id)).all(),
+        key=lambda d: (rank.get(d.driver_id, len(rank)), d.position, d.reference),
+    )
+    return attention(session, deliveries, DeliveryRecords(session, [d.id for d in deliveries]))
 
 
 @router.post("/order")
