@@ -10,7 +10,7 @@ export default function App() {
   if (window.location.pathname === '/operations' && token) return <Operations token={token} />;
   if (window.location.pathname === '/customer' && token) return <Customer token={token} />;
   if (window.location.pathname === '/driver' && token) return <Driver token={token} />;
-  // Signed-in people land on their account; /?demo still opens the one-click demo.
+  // Signed-in people land on their account; /?demo still opens the interactive demo.
   const demo = new URLSearchParams(window.location.search).has('demo');
   return readAccount() && !demo ? <Account /> : <Landing />;
 }

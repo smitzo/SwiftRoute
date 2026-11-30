@@ -2,34 +2,9 @@ import { useState, type FormEvent } from 'react';
 import Brand from '../components/Brand';
 import TestGuide from '../features/account/TestGuide';
 import { signIn, signUp } from '../lib/account';
-import { api, errorText } from '../lib/api';
-import {
-  clearSession,
-  readSession,
-  roleLabels,
-  roleLink,
-  saveSession,
-  type Role,
-} from '../lib/demoSession';
-import type { Example } from '../types/delivery';
-
-const roles: { id: Role; title: string; text: string }[] = [
-  {
-    id: 'dispatcher',
-    title: 'Demo dispatcher',
-    text: 'The office: see replies, approve what the driver should know, agree times.',
-  },
-  {
-    id: 'driver',
-    title: 'Demo driver',
-    text: 'The phone in the van: today’s stops, approved notes, Delivered.',
-  },
-  {
-    id: 'customer',
-    title: 'Demo customer',
-    text: 'The link in the morning message: reply in your own words, pick a time.',
-  },
-];
+import DemoViews from '../components/DemoViews';
+import { errorText } from '../lib/api';
+import { readSession, roleLink, startDemo } from '../lib/demoSession';
 
 /** Sign in or sign up with an email; the email is the person in every role. */
 function EmailAccess() {
@@ -106,28 +81,18 @@ function EmailAccess() {
 
 export default function Landing() {
   const saved = readSession();
-  const [name, setName] = useState(saved?.name ?? '');
-  const [busy, setBusy] = useState<Role | null>(null);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  async function start(role: Role) {
-    setBusy(role);
+  // One demo day for all three views, opened in the office.
+  async function start() {
+    setBusy(true);
     setError('');
     try {
-      const clean = name.trim();
-      const example = await api<Example>('/api/examples', undefined, {
-        name: clean || null,
-        role,
-      });
-      const session = saveSession(example, clean, role);
-      if (role === 'dispatcher') {
-        // The office should open with real work on it: load the six sample replies, which the
-        // server reads in the background. A failure here only means an emptier board.
-        await api('/api/operations/demo-replies', example.staff_token, {}).catch(() => null);
-      }
-      window.location.assign(roleLink(session, role));
+      const session = await startDemo();
+      window.location.assign(roleLink(session, 'dispatcher'));
     } catch (e) {
       setError(errorText(e));
-      setBusy(null);
+      setBusy(false);
     }
   }
   return (
@@ -168,50 +133,28 @@ export default function Landing() {
 
         <div className="landing-side">
           <EmailAccess />
-          <section className="signup" aria-labelledby="signup-heading">
-            <h2 id="signup-heading">Or open a ready-made day</h2>
-            <label>
-              Your name <small>optional, used only in this demo</small>
-              <input
-                value={name}
-                maxLength={60}
-                autoComplete="name"
-                onChange={(e) => setName(e.target.value)}
-                placeholder="e.g. Priya"
-              />
-            </label>
-            <div className="role-buttons">
-              {roles.map((r) => (
-                <button
-                  key={r.id}
-                  className={`role-button ${r.id === 'dispatcher' ? 'main' : ''}`}
-                  disabled={busy !== null}
-                  onClick={() => void start(r.id)}
-                >
-                  <strong>{busy === r.id ? 'Opening…' : r.title}</strong>
-                  <span>{r.text}</span>
-                </button>
-              ))}
-            </div>
-            <p className="fine-print">
-              No password. Each start creates a fresh day of eight fictional deliveries in Pune,
-              with your name in the role you pick. You can switch roles from any page.
+          <section className="signup" aria-labelledby="demo-heading">
+            <h2 id="demo-heading">Interactive demo</h2>
+            <p className="muted">
+              One fictional day: 18 deliveries in Pune, Mumbai and Bengaluru, with six customer
+              replies arriving. Switch between three views of the same day.
             </p>
-            {saved && (
-              <p className="resume">
-                Continue as {saved.name || 'guest'} ({roleLabels[saved.role]}):{' '}
-                <a href={roleLink(saved, saved.role)}>open</a> ·{' '}
-                <button
-                  className="text-button"
-                  onClick={() => {
-                    clearSession();
-                    window.location.reload();
-                  }}
-                >
-                  forget
+            {saved ? (
+              <>
+                <DemoViews session={saved} />
+                <button className="text-button" disabled={busy} onClick={() => void start()}>
+                  {busy ? 'Preparing a new day…' : 'Start a new demo day'}
                 </button>
-              </p>
+              </>
+            ) : (
+              <button className="btn btn-primary" disabled={busy} onClick={() => void start()}>
+                {busy ? 'Preparing your demo day…' : 'Start interactive demo'}
+              </button>
             )}
+            <p className="fine-print">
+              No sign-in. The dispatcher, driver and customer views always show the same day, so
+              what you approve in one appears in the others.
+            </p>
             {error && (
               <div className="notice notice-error" role="alert">
                 {error}
