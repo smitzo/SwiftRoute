@@ -67,8 +67,8 @@ function EmailAccess() {
         </button>
       </form>
       <p className="fine-print">
-        Email only, no password: this is a demo. The same email is your office, your route and your
-        deliveries. Use a made-up address; anyone who types it sees what belongs to it.
+        Email only, no password: this is a demo. The same email is your deliveries, your route and
+        your office. Use a made-up address; anyone who types it sees what belongs to it.
       </p>
       {error && (
         <div className="notice notice-error" role="alert">
@@ -178,8 +178,8 @@ export default function Landing() {
               </button>
             )}
             <p className="fine-print">
-              No sign-in. One fictional route of 8 stops in Pune, already under way; the dispatcher,
-              driver and customer views share it.
+              No sign-in. One fictional route of 8 stops in Pune, already under way; the customer,
+              driver and dispatcher views share it.
             </p>
             {error && (
               <div className="notice notice-error" role="alert">
