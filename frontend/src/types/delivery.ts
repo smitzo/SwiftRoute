@@ -126,3 +126,35 @@ export type DriverRoute = {
   stops: DriverStop[];
   completed: DriverStop[];
 };
+export type AccountSession = { token: string; email: string; name: string };
+export type AccountRoute = {
+  date: string;
+  office: string | null;
+  city: string;
+  shift_start: number;
+  shift_end: number;
+  stops: number;
+  delivered: number;
+  token: string;
+};
+export type AccountDelivery = {
+  reference: string;
+  date: string;
+  address: string;
+  neighborhood: string;
+  status: string;
+  late: boolean;
+  accepted_start: number | null;
+  accepted_end: number | null;
+  driver: string;
+  office: string | null;
+  token: string;
+};
+export type AccountOverview = {
+  email: string;
+  name: string;
+  today: string;
+  offices: { date: string; deliveries: number }[];
+  routes: AccountRoute[];
+  deliveries: AccountDelivery[];
+};
