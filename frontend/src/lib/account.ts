@@ -45,17 +45,12 @@ export async function officeLink(date?: string) {
   return office;
 }
 
-export const officeUrl = (token: string) =>
+const officeUrl = (token: string) =>
   `${window.location.origin}/operations#${encodeURIComponent(token)}`;
 
-/** Open an office; from another office only the #link changes, which needs a reload. */
+/** Open an office. From another office only the #link changes; main.tsx reloads on that. */
 export function goToOffice(token: string) {
-  if (window.location.pathname === '/operations') {
-    window.location.hash = encodeURIComponent(token);
-    window.location.reload();
-  } else {
-    window.location.assign(officeUrl(token));
-  }
+  window.location.assign(officeUrl(token));
 }
 
 export function dayLabel(date: string, today: string) {

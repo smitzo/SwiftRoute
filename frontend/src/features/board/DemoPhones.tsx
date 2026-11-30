@@ -17,11 +17,22 @@ export default function DemoPhones({
 }) {
   const [tab, setTab] = useState<'customer' | 'driver'>('customer');
   const [customer, setCustomer] = useState<{ token: string; name: string } | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
+    // Paging quickly through records must not let an older answer frame the wrong customer.
+    let current = true;
+    setCustomer(null);
+    setFailed(false);
     api<Case>(`/api/operations/deliveries/${deliveryId}/case`, token)
-      .then((c) => setCustomer({ token: c.customer_token, name: c.delivery.customer_name }))
-      .catch(() => setCustomer(null));
-  }, [deliveryId, token]);
+      .then(
+        (c) => current && setCustomer({ token: c.customer_token, name: c.delivery.customer_name }),
+      )
+      .catch(() => current && setFailed(true));
+    return () => {
+      current = false;
+    };
+  }, [deliveryId, token, attempt]);
   const src =
     tab === 'customer'
       ? customer && customerLink(customer.token)
@@ -43,12 +54,21 @@ export default function DemoPhones({
           src={src}
           title={tab === 'customer' ? 'Customer page' : 'Driver page'}
         />
+      ) : tab === 'customer' && failed ? (
+        <p className="muted">
+          The customer page did not load.{' '}
+          <button className="text-button" onClick={() => setAttempt((n) => n + 1)}>
+            Try again
+          </button>
+        </p>
       ) : (
         <p className="muted">Loading the page…</p>
       )}
-      <a className="text-button" href={src || '#'} target="_blank" rel="noreferrer">
-        Open in a new tab
-      </a>
+      {src && (
+        <a className="text-button" href={src} target="_blank" rel="noreferrer">
+          Open in a new tab
+        </a>
+      )}
     </aside>
   );
 }

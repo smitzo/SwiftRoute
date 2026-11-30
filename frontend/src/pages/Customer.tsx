@@ -1,6 +1,6 @@
 import ConnectionStatus from '../components/ConnectionStatus';
 import RoleBar from '../components/RoleBar';
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import { CheckCircle2, Send } from 'lucide-react';
 import Brand from '../components/Brand';
 import { CustomerWindows } from '../features/windows/WindowChoices';
@@ -9,6 +9,7 @@ import { newDraft, readLocal, writeLocal } from '../lib/storage';
 import type { Draft } from '../lib/storage';
 import type { Delivery, Message } from '../types/delivery';
 import { confirmedSnapshot, useCachedRecord } from '../hooks/useCachedRecord';
+import { usePoll } from '../hooks/usePoll';
 
 export default function Customer({ token }: { token: string }) {
   const draftKey = `swiftroute:reply:${token}`;
@@ -26,29 +27,26 @@ export default function Customer({ token }: { token: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
-  const refresh = useCallback(async () => {
-    try {
-      const [next, thread, answers] = await Promise.all([
+  const { reload: refresh } = usePoll({
+    load: () =>
+      Promise.all([
         api<Delivery>('/api/customer', token),
         api<Message[]>('/api/customer/messages', token),
         api<{ id: string; text: string; sent_at: string }[]>('/api/customer/replies', token),
-      ]);
+      ]),
+    apply: ([next, thread, answers]) => {
       saveFresh(next, confirmedSnapshot(next));
       setMessages(thread);
       setReplies(answers);
       setError('');
-    } catch (e) {
+    },
+    fail: (e) => {
       markStale();
       setError(errorText(e));
-    }
-  }, [token, saveFresh, markStale]);
-  useEffect(() => {
-    if (online) void refresh();
-    const timer = setInterval(() => {
-      if (navigator.onLine && !document.hidden) void refresh();
-    }, 8000);
-    return () => clearInterval(timer);
-  }, [refresh, online]);
+    },
+    ms: 8000,
+    enabled: online,
+  });
   function edit(text: string) {
     const next = newDraft(text);
     setDraft(next);

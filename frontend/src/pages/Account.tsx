@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
+import { usePoll } from '../hooks/usePoll';
 import Brand from '../components/Brand';
 import Empty from '../components/Empty';
 import TestGuide from '../features/account/TestGuide';
@@ -21,28 +22,24 @@ export default function Account() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState('');
   const [day, setDay] = useState('');
-  const load = useCallback(async () => {
-    if (!token) return;
-    try {
-      setData(await api<AccountOverview>('/api/account', token));
+  // Assignments made by a dispatcher elsewhere appear without a reload.
+  usePoll({
+    load: () => api<AccountOverview>('/api/account', token ?? ''),
+    apply: (next) => {
+      setData(next);
       setError('');
-    } catch (e) {
+    },
+    fail: (e) => {
       if (e instanceof ApiError && e.status === 401) {
         forgetAccount();
         window.location.assign('/');
         return;
       }
       setError(errorText(e));
-    }
-  }, [token]);
-  useEffect(() => {
-    void load();
-    // Assignments made by a dispatcher elsewhere appear without a reload.
-    const timer = setInterval(() => {
-      if (navigator.onLine && !document.hidden) void load();
-    }, 15_000);
-    return () => clearInterval(timer);
-  }, [load]);
+    },
+    ms: 15_000,
+    enabled: Boolean(token),
+  });
 
   async function openOffice(date?: string) {
     setBusy(date ?? 'today');

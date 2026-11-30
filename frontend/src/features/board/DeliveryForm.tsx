@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
+import { usePoll } from '../../hooks/usePoll';
 import { Check, X } from 'lucide-react';
 import { api, clock, errorText, windowLabel } from '../../lib/api';
 import type { Case, Fact, Stage } from '../../types/delivery';
@@ -35,21 +36,15 @@ export default function DeliveryForm({
   const [busy, setBusy] = useState(false);
   const [lit, setLit] = useState<string | null>(null);
   const [line, setLine] = useState('');
-  const refresh = useCallback(async () => {
-    try {
-      setData(await api<Case>(`${base}/case`, token));
+  const { reload: refresh } = usePoll({
+    load: () => api<Case>(`${base}/case`, token),
+    apply: (next) => {
+      setData(next);
       setError('');
-    } catch (e) {
-      setError(errorText(e));
-    }
-  }, [base, token]);
-  useEffect(() => {
-    void refresh();
-    const timer = setInterval(() => {
-      if (navigator.onLine && !document.hidden) void refresh();
-    }, 6000);
-    return () => clearInterval(timer);
-  }, [refresh]);
+    },
+    fail: (e) => setError(errorText(e)),
+    ms: 6000,
+  });
   async function post(path: string, body: object = {}) {
     setBusy(true);
     setError('');

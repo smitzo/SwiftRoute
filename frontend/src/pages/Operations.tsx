@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ArrowUpRight, Plus } from 'lucide-react';
 import { BrandMark } from '../components/Brand';
 import ConnectionStatus from '../components/ConnectionStatus';
@@ -16,6 +16,7 @@ import { readSession } from '../lib/demoSession';
 import { api, driverLink, errorText } from '../lib/api';
 import type { Health, Stops } from '../types/delivery';
 import { confirmedSnapshot, useCachedRecord } from '../hooks/useCachedRecord';
+import { usePoll } from '../hooks/usePoll';
 
 export default function Operations({ token }: { token: string }) {
   const { data, savedAt, online, readyToWrite, saveFresh, markStale } = useCachedRecord<Stops>(
@@ -37,36 +38,31 @@ export default function Operations({ token }: { token: string }) {
   const [failed, setFailed] = useState(false);
   // The demo bar above already offers the three views and New demo day.
   const demoBar = readSession()?.staff === token && window.self === window.top;
-  const refresh = useCallback(async () => {
-    setError('');
-    try {
-      const next = await api<Stops>('/api/operations/stops', token);
+  const { reload: refresh } = usePoll({
+    load: () => api<Stops>('/api/operations/stops', token),
+    apply: (next) => {
       saveFresh(next, {
         ...next,
         stops: next.stops.map(confirmedSnapshot),
         completed: next.completed.map(confirmedSnapshot),
       });
       setFailed(false);
-    } catch (e) {
+      setError('');
+    },
+    fail: (e) => {
       markStale();
       setFailed(true);
       setError(errorText(e));
-    }
-  }, [token, saveFresh, markStale]);
+    },
+    ms: 8000,
+    enabled: online,
+  });
   useEffect(() => {
-    if (online) {
-      void refresh();
+    if (online)
       void api<Health>('/health')
         .then(setHealth)
         .catch(() => {});
-    }
-  }, [refresh, online]);
-  useEffect(() => {
-    const timer = setInterval(() => {
-      if (navigator.onLine && !document.hidden) void refresh();
-    }, 8000);
-    return () => clearInterval(timer);
-  }, [refresh]);
+  }, [online]);
   // An office of a signed-in email: deliveries are added by hand, one office per day.
   const account = Boolean(data?.owner_email);
   const today = data
@@ -401,7 +397,14 @@ export default function Operations({ token }: { token: string }) {
           {data &&
             !adding &&
             (current ? (
-              readyToWrite ? (
+              // Stays open through a failed refresh, so nothing typed in it is lost; the
+              // record loads its own data and its actions report a lost connection.
+              <>
+                {!online && (
+                  <p className="notice notice-warning">
+                    You are offline. Reconnect to work on this delivery.
+                  </p>
+                )}
                 <DeliveryForm
                   key={current.id}
                   token={token}
@@ -410,15 +413,7 @@ export default function Operations({ token }: { token: string }) {
                   onChanged={refresh}
                   aiOn={Boolean(health?.ai_configured)}
                 />
-              ) : online ? (
-                <p className="loading" role="status">
-                  Loading the latest version of this delivery…
-                </p>
-              ) : (
-                <p className="notice notice-warning">
-                  Reconnect and refresh to work on this delivery.
-                </p>
-              )
+              </>
             ) : view === 'needs' ? (
               <NeedsYou
                 token={token}

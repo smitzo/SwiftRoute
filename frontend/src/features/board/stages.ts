@@ -7,7 +7,6 @@ export const STAGES: { id: Stage; label: string }[] = [
   { id: 'ready', label: 'Ready' },
   { id: 'delivered', label: 'Delivered' },
 ];
-export const stageLabel = (id?: Stage) => STAGES.find((s) => s.id === id)?.label ?? '';
 export const stageOf = (d: Delivery): Stage =>
   d.stage ?? (d.status === 'delivered' ? 'delivered' : d.pending ? 'to_approve' : 'ready');
 

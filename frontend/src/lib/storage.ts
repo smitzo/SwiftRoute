@@ -16,4 +16,8 @@ export function writeLocal(key: string, value: unknown) {
 }
 
 export type Draft = { text: string; submission_id: string };
-export const newDraft = (text = ''): Draft => ({ text, submission_id: crypto.randomUUID() });
+// randomUUID exists only on secure pages (HTTPS or localhost); a phone on the office network
+// opening plain http:// still needs an id that makes a resend harmless.
+export const newId = () =>
+  crypto.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+export const newDraft = (text = ''): Draft => ({ text, submission_id: newId() });

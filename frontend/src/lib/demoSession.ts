@@ -4,8 +4,6 @@ import type { Example } from '../types/delivery';
 
 export type Role = 'dispatcher' | 'driver' | 'customer';
 export type DemoSession = {
-  name: string;
-  role: Role;
   staff: string;
   driver: string;
   customer: string;
@@ -14,10 +12,8 @@ export type DemoSession = {
 const KEY = 'swiftroute:demo';
 
 export const readSession = () => readLocal<DemoSession | null>(KEY, null);
-export function saveSession(example: Example, name: string, role: Role) {
+function saveSession(example: Example) {
   const session: DemoSession = {
-    name,
-    role,
     staff: example.staff_token,
     driver: example.driver_token ?? '',
     customer: example.customer_links[0]?.token ?? '',
@@ -34,8 +30,8 @@ export const viewLabels: Record<Role, string> = {
 
 /** Create one demo day that all three views share, ready to open in the office. */
 export async function startDemo() {
-  const example = await api<Example>('/api/examples', undefined, { role: 'dispatcher' });
-  const session = saveSession(example, '', 'dispatcher');
+  const example = await api<Example>('/api/examples', undefined, {});
+  const session = saveSession(example);
   // The office should open with real work on it: load the six sample replies, which the
   // server reads in the background. A failure here only means an emptier board.
   await api('/api/operations/demo-replies', example.staff_token, {}).catch(() => null);

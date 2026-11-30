@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
+import { usePoll } from '../../hooks/usePoll';
 import Empty from '../../components/Empty';
 import { api, errorText, windowLabel } from '../../lib/api';
 import type {
@@ -177,21 +178,15 @@ export default function NeedsYou({
   const [busy, setBusy] = useState<string | null>(null);
   const [done, setDone] = useState('');
   const [fixed, setFixed] = useState(false);
-  const load = useCallback(async () => {
-    try {
-      setData(await api<Attention>('/api/operations/attention', token));
+  const { reload: load } = usePoll({
+    load: () => api<Attention>('/api/operations/attention', token),
+    apply: (next) => {
+      setData(next);
       setError('');
-    } catch (e) {
-      setError(errorText(e));
-    }
-  }, [token]);
-  useEffect(() => {
-    void load();
-    const timer = setInterval(() => {
-      if (navigator.onLine && !document.hidden) void load();
-    }, 6000);
-    return () => clearInterval(timer);
-  }, [load]);
+    },
+    fail: (e) => setError(errorText(e)),
+    ms: 6000,
+  });
 
   async function run(item: AttentionItem, action: AttentionAction) {
     if (action.kind === 'open') return onOpen(item.delivery_id);

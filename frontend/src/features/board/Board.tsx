@@ -8,7 +8,7 @@ const initials = (name: string) =>
     .map((p) => p[0])
     .join('');
 
-export function DeliveryCard({ delivery: d, onOpen }: { delivery: Delivery; onOpen: () => void }) {
+function DeliveryCard({ delivery: d, onOpen }: { delivery: Delivery; onOpen: () => void }) {
   const driver = d.driver.name;
   const lines = d.note_lines?.length ?? 0;
   return (

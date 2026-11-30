@@ -15,8 +15,7 @@ export function BrandMark({ size = 22 }: { size?: number }) {
   );
 }
 
-// `light` is accepted for older callers; the single light theme no longer needs it.
-export default function Brand(_props: { light?: boolean }) {
+export default function Brand() {
   return (
     <a className="brand" href="/" aria-label="SwiftRoute home">
       <BrandMark />

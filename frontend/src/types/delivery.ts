@@ -49,7 +49,6 @@ export type Delivery = {
   service_date: string;
   timezone: string;
   driver: Driver;
-  confirmed_facts: Fact[];
   driver_note: string;
   clarification: string | null;
   offered_windows: Window[];
@@ -97,8 +96,6 @@ export type Example = {
   run_id: string;
   staff_token: string;
   driver_token?: string;
-  name?: string | null;
-  role?: string | null;
   customer_links: { delivery_id: string; reference: string; token: string }[];
 };
 export type Health = { status: string; synthetic_data: boolean; ai_configured: boolean };

@@ -4,6 +4,7 @@ import { BrandMark } from '../components/Brand';
 import ConnectionStatus from '../components/ConnectionStatus';
 import RoleBar from '../components/RoleBar';
 import { useCachedRecord } from '../hooks/useCachedRecord';
+import { usePoll } from '../hooks/usePoll';
 import { api, ApiError, errorText, windowLabel } from '../lib/api';
 import { readLocal, writeLocal } from '../lib/storage';
 import type { DriverRoute, DriverStop } from '../types/delivery';
@@ -134,22 +135,22 @@ export default function Driver({ token }: { token: string }) {
     },
     [queueKey],
   );
-  const refresh = useCallback(async () => {
-    try {
-      saveFresh(await api<DriverRoute>('/api/driver', token));
+  // Answers to Delivered and moves are applied with `settle`, so a poll already in flight
+  // cannot show the route as it was before them.
+  const { reload: refresh, settle } = usePoll({
+    load: async () => {
+      const route = await api<DriverRoute>('/api/driver', token);
       setError('');
-    } catch (e) {
+      return route;
+    },
+    apply: (route) => saveFresh(route),
+    fail: (e) => {
       markStale();
       setError(errorText(e));
-    }
-  }, [token, saveFresh, markStale]);
-  useEffect(() => {
-    if (online) void refresh();
-    const timer = setInterval(() => {
-      if (navigator.onLine && !document.hidden) void refresh();
-    }, 15000);
-    return () => clearInterval(timer);
-  }, [refresh, online]);
+    },
+    ms: 15000,
+    enabled: online,
+  });
   // Always work on the stored queue, never a snapshot: a delivery queued while another is
   // being sent must survive that send.
   const latest = useCallback(() => readLocal<Queued[]>(queueKey, []), [queueKey]);
@@ -172,7 +173,7 @@ export default function Driver({ token }: { token: string }) {
         if (!item) break;
         tried.add(item.id);
         try {
-          saveFresh(
+          settle(
             await api<DriverRoute>(`/api/driver/deliveries/${item.id}/delivered`, token, {
               note: item.note,
               delivered_at: item.at,
@@ -188,7 +189,7 @@ export default function Driver({ token }: { token: string }) {
     } finally {
       syncing.current = false;
     }
-  }, [latest, dequeue, saveFresh, token]);
+  }, [latest, dequeue, settle, token]);
   useEffect(() => {
     if (online && queue.length) void flush();
   }, [online, queue.length, flush]);
@@ -208,7 +209,7 @@ export default function Driver({ token }: { token: string }) {
     setBusy(true);
     setError('');
     try {
-      saveFresh(
+      settle(
         await api<DriverRoute>(`/api/driver/deliveries/${stop.id}/delivered`, token, {
           note,
           delivered_at: item.at,
@@ -229,7 +230,7 @@ export default function Driver({ token }: { token: string }) {
     setBusy(true);
     setError('');
     try {
-      saveFresh(await api<DriverRoute>(path, token, body));
+      settle(await api<DriverRoute>(path, token, body));
     } catch (e) {
       setError(errorText(e));
     } finally {
@@ -270,7 +271,7 @@ export default function Driver({ token }: { token: string }) {
             {error}
           </div>
         )}
-        {!data && !error && <p className="loading">Loading your stops…</p>}
+        {!data && !error && online && <p className="loading">Loading your stops…</p>}
         {data && (
           <>
             <div className="d-summary">

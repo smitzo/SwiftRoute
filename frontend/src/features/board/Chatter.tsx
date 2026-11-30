@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import ReplyBox from './ReplyBox';
 import type { Case, CaseEvent, Fact, Message } from '../../types/delivery';
 import { api, customerLink, sourceTime } from '../../lib/api';
+import { newId } from '../../lib/storage';
 
 const sourceLabels: Record<string, string> = {
   customer: 'customer link',
@@ -11,7 +12,7 @@ const sourceLabels: Record<string, string> = {
 };
 
 /** Reply text with each suggestion's quote highlighted; used lines turn green. */
-export function MessageText({
+function MessageText({
   message,
   facts,
   lit,
@@ -53,7 +54,7 @@ export function MessageText({
   return <p className="bubble">{parts}</p>;
 }
 
-export function ReplyItem({
+function ReplyItem({
   message,
   name,
   facts,
@@ -137,7 +138,7 @@ const fresh = (): PasteDraft => ({
   text: '',
   source: 'whatsapp',
   sent: '',
-  submission_id: crypto.randomUUID(),
+  submission_id: newId(),
 });
 
 /** Replies and the activity log, newest last, with the few tools staff need. */
@@ -289,9 +290,7 @@ export function Chatter({
               required
               maxLength={10000}
               value={draft.text}
-              onChange={(e) =>
-                setDraft({ ...draft, text: e.target.value, submission_id: crypto.randomUUID() })
-              }
+              onChange={(e) => setDraft({ ...draft, text: e.target.value, submission_id: newId() })}
             />
           </label>
           <div className="actions">

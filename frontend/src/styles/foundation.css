@@ -24,7 +24,6 @@
   --warn-soft: #fbf0d9;
   --bad: #a93a2f;
   --bad-soft: #f8e4e1;
-  --info-soft: #e8eef2;
 
   --font-ui: 'IBM Plex Sans', 'Segoe UI', Arial, sans-serif;
   --type-xs: 0.75rem;
@@ -107,7 +106,6 @@ button:disabled {
 }
 
 /* Text roles */
-.eyebrow,
 .label {
   display: block;
   font-size: var(--type-xs);
@@ -161,9 +159,6 @@ button:disabled {
   background: var(--accent-hover);
   border-color: var(--accent-hover);
 }
-.btn-outline {
-  background: var(--surface);
-}
 .btn-ghost {
   border-color: transparent;
   background: transparent;
@@ -216,9 +211,8 @@ button:disabled {
   gap: 6px;
 }
 
-/* State chips. "badge" is kept as the neutral form. */
-.chip,
-.badge {
+/* State chips. */
+.chip {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -229,29 +223,20 @@ button:disabled {
   line-height: 1.3;
   white-space: nowrap;
 }
-.badge,
 .chip-plain {
   background: var(--sunken);
   border: 1px solid var(--line);
   color: var(--muted);
 }
-.chip-ok,
-.badge-success {
+.chip-ok {
   background: var(--ok-soft);
   color: var(--ok);
-}
-.chip-warn,
-.badge-pending {
-  background: var(--warn-soft);
-  color: var(--warn);
 }
 .chip-bad {
   background: var(--bad-soft);
   color: var(--bad);
 }
-.chip-accent,
-.badge-blue,
-.badge-dark {
+.chip-accent {
   background: var(--accent-soft);
   color: var(--accent);
 }
@@ -316,11 +301,6 @@ button:disabled {
   background: var(--ok-soft);
   border-color: transparent;
   color: var(--ok);
-}
-.notice-info {
-  background: var(--info-soft);
-  border-color: transparent;
-  color: var(--ink);
 }
 .notice svg {
   flex: none;
@@ -466,4 +446,23 @@ fieldset.unboxed {
 .nav-user {
   font-size: var(--type-xs);
   font-weight: 500;
+}
+
+/* Shown by the error boundary instead of a blank page. */
+.crash {
+  max-width: 32rem;
+  margin: 12vh auto;
+  padding: 1.5rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.crash h1 {
+  margin: 0 0 0.5rem;
+  font-size: var(--type-title);
+}
+.crash-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 1rem;
 }
