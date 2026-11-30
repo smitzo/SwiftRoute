@@ -12,6 +12,7 @@ import NeedsYou from '../features/board/NeedsYou';
 import NewDelivery from '../features/board/NewDelivery';
 import { stageOf } from '../features/board/stages';
 import { dayLabel, goToOffice, officeLink } from '../lib/account';
+import { readSession } from '../lib/demoSession';
 import { api, driverLink, errorText } from '../lib/api';
 import type { Health, Stops } from '../types/delivery';
 import { confirmedSnapshot, useCachedRecord } from '../hooks/useCachedRecord';
@@ -32,6 +33,10 @@ export default function Operations({ token }: { token: string }) {
   const [driverId, setDriverId] = useState('');
   const [phones, setPhones] = useState(false);
   const [adding, setAdding] = useState(false);
+  // Only a failed load (or being offline) earns the stale-data warning, not a load in flight.
+  const [failed, setFailed] = useState(false);
+  // The demo bar above already offers the three views and New demo day.
+  const demoBar = readSession()?.staff === token && window.self === window.top;
   const refresh = useCallback(async () => {
     setError('');
     try {
@@ -41,8 +46,10 @@ export default function Operations({ token }: { token: string }) {
         stops: next.stops.map(confirmedSnapshot),
         completed: next.completed.map(confirmedSnapshot),
       });
+      setFailed(false);
     } catch (e) {
       markStale();
+      setFailed(true);
       setError(errorText(e));
     }
   }, [token, saveFresh, markStale]);
@@ -118,23 +125,32 @@ export default function Operations({ token }: { token: string }) {
               Demo clock <span className="num">{data.demo_clock}</span>
             </span>
           )}
-          <span
-            className="ai-status"
-            title={
-              health?.ai_configured
-                ? 'Replies are read automatically. Staff approve every line.'
-                : 'Automatic reading is off. Write the driver note yourself.'
-            }
-          >
-            <span className={`dot ${health?.ai_configured ? 'dot-on' : ''}`} aria-hidden="true" />
-            {health?.ai_configured ? 'Auto-reading on' : 'Auto-reading off'}
-          </span>
-          <ConnectionStatus
-            ready={readyToWrite}
-            online={online}
-            savedAt={savedAt}
-            onRefresh={() => void refresh()}
-          />
+          {/* Shown once known, so it never flashes "off" while the status loads. */}
+          {health && (
+            <span
+              className="ai-status"
+              title={
+                health.ai_configured
+                  ? 'Replies are read automatically. Staff approve every line.'
+                  : 'Automatic reading is off. Write the driver note yourself.'
+              }
+            >
+              <span className={`dot ${health.ai_configured ? 'dot-on' : ''}`} aria-hidden="true" />
+              {health.ai_configured ? 'Auto-reading on' : 'Auto-reading off'}
+            </span>
+          )}
+          {!readyToWrite && online && !failed ? (
+            <span className="last-loaded" role="status">
+              Loading…
+            </span>
+          ) : (
+            <ConnectionStatus
+              ready={readyToWrite}
+              online={online}
+              savedAt={savedAt}
+              onRefresh={() => void refresh()}
+            />
+          )}
           {account ? (
             <button
               className="btn btn-primary btn-small"
@@ -160,16 +176,20 @@ export default function Operations({ token }: { token: string }) {
               <ArrowUpRight size={14} />
             </a>
           )}
-          <button
-            className="btn btn-small btn-toggle"
-            aria-pressed={phones}
-            onClick={() => setPhones(!phones)}
-          >
-            Phones
-          </button>
-          <a className="btn btn-ghost btn-small" href={account ? '/' : '/?demo'}>
-            {account ? 'Your account' : 'New demo day'}
-          </a>
+          {!demoBar && (
+            <>
+              <button
+                className="btn btn-small btn-toggle"
+                aria-pressed={phones}
+                onClick={() => setPhones(!phones)}
+              >
+                Phones
+              </button>
+              <a className="btn btn-ghost btn-small" href={account ? '/' : '/?demo'}>
+                {account ? 'Your account' : 'New demo day'}
+              </a>
+            </>
+          )}
         </div>
       </header>
 

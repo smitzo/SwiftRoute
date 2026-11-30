@@ -6,7 +6,7 @@ SwiftRoute is a fictional courier: about 500 deliveries a day across Pune, Mumba
 
 ## Try it
 
-**Live demo:** https://swiftroutedep.vercel.app. No account, payment or installation is needed. The free host may take up to a minute to wake on the first visit.
+**Live demo:** https://swiftroutedep.vercel.app. No account, payment or installation is needed. The free host may take up to a minute to wake on the first visit. The entry page also has a 90-second captioned tour of the steps below, with a text version, for anyone who would rather watch than click.
 
 1. Press **Start the demo**. One fictional route opens: Ravi's 8 stops in Pune, already under way. Six customers have replied, and the model reads their messages within about half a minute.
 2. The office opens on **Needs you**: each delivery that needs the dispatcher, in one sentence, worst first. *"Booked 14:00–15:00, but Ishaan is available only after 16:00"* is under **Would fail**; **Why?** shows the customer's words, what the AI read and the check against the route.

@@ -229,3 +229,36 @@ a.view-button:hover {
     gap: 0;
   }
 }
+
+/* The recorded tour, full width under the introduction. */
+.tour {
+  display: grid;
+  gap: 12px;
+  max-width: 960px;
+  scroll-margin-top: 16px;
+}
+.tour h2 {
+  font-size: var(--type-large);
+}
+.tour video {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  background: var(--ink);
+  border: 1px solid var(--line);
+}
+.tour-text > summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-size: var(--type-small);
+  font-weight: 500;
+}
+.tour-text ol {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0;
+  padding-left: 1.3em;
+  max-width: 78ch;
+  font-size: var(--type-small);
+}
