@@ -3,8 +3,8 @@ from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
 
-from backend.app.db.models import Driver, Fact, Run, WindowRequest
-from backend.app.services.notes import note_lines, note_text
+from backend.app.db.models import Driver, Run, WindowRequest
+from backend.app.services.notes import DeliveryRecords, note_text
 
 
 def iso(value):
@@ -47,17 +47,14 @@ def is_late(run, delivery, now=None) -> bool:
     return now.hour * 60 + now.minute > delivery.accepted_end
 
 
-def delivery_view(session, delivery):
+def delivery_view(session, delivery, records=None):
+    """The office's view of one delivery; the board passes records loaded for the whole day."""
     driver = session.get(Driver, delivery.driver_id)
     run = session.get(Run, delivery.run_id)
-    facts = session.scalars(
-        select(Fact).where(Fact.delivery_id == delivery.id, Fact.state == "confirmed")
-    ).all()
-    windows = session.scalars(
-        select(WindowRequest)
-        .where(WindowRequest.delivery_id == delivery.id)
-        .order_by(WindowRequest.created_at)
-    ).all()
+    records = records or DeliveryRecords(session, [delivery.id])
+    facts = [f for f in records.of("facts", delivery.id) if f.state == "confirmed"]
+    windows = records.of("windows", delivery.id)
+    lines = records.of("lines", delivery.id)
     return {
         "id": delivery.id,
         "reference": delivery.reference,
@@ -81,10 +78,9 @@ def delivery_view(session, delivery):
             "shift_end": driver.shift_end,
         },
         "confirmed_facts": [fact_view(fact) for fact in facts],
-        "driver_note": note_text(session, delivery.id),
+        "driver_note": " · ".join(line.text for line in lines),
         "note_lines": [
-            {"id": line.id, "text": line.text, "fact_id": line.fact_id}
-            for line in note_lines(session, delivery.id)
+            {"id": line.id, "text": line.text, "fact_id": line.fact_id} for line in lines
         ],
         "clarification": delivery.clarification,
         "offered_windows": delivery.offered_windows,
