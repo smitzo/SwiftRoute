@@ -40,21 +40,14 @@ def arrange_for_now(plan, now_minute, focus):
     return result
 
 
-def create_demo(
-    session: Session,
-    name: str | None = None,
-    role: str | None = None,
-    now: datetime | None = None,
-    clock_offset: int = 0,
-) -> dict:
-    """Create a fresh fictional day; a visitor's name becomes the role they picked."""
+def create_demo(session: Session, now: datetime | None = None, clock_offset: int = 0) -> dict:
+    """Create a fresh fictional day, arranged as in progress at `now` when given."""
     day = example_day()
     staff_token = secrets.token_urlsafe(32)
     run = Run(
         staff_token_hash=token_hash(staff_token),
         service_date=datetime.now(ZoneInfo(day["timezone"])).date().isoformat(),
         timezone=day["timezone"],
-        staff_name=name if role == "dispatcher" else None,
         clock_offset_minutes=clock_offset or None,
     )
     session.add(run)
@@ -62,13 +55,11 @@ def create_demo(
     links, drivers = [], []
     main = day["drivers"][0]["stops"][0]["reference"]
     focus = {main} | {sample["reference"] for sample in sample_replies()}
-    for index, plan in enumerate(day["drivers"]):
+    for plan in day["drivers"]:
         arranged = arrange_for_now(plan, now.hour * 60 + now.minute, focus) if now else {}
-        # The visitor's name goes to the first driver, whose route holds the main demo delivery.
-        named = role == "driver" and name and index == 0
         driver = Driver(
             run_id=run.id,
-            name=name if named else plan["name"],
+            name=plan["name"],
             city=plan["city"],
             shift_start=minutes(plan["shift_start"]),
             shift_end=minutes(plan["shift_end"]),
@@ -85,15 +76,12 @@ def create_demo(
             # Keep each route in time order after moving windows; stable for equal times.
             timed.sort(key=lambda t: (t[1] is None, t[1] or 0))
         for position, (stop, start, end, delivered) in enumerate(timed):
-            first = stop["reference"] == main
             token = secrets.token_urlsafe(32)
             delivery = Delivery(
                 run_id=run.id,
                 driver_id=driver.id,
                 reference=stop["reference"],
-                customer_name=(
-                    name if role == "customer" and name and first else stop["customer_name"]
-                ),
+                customer_name=stop["customer_name"],
                 address=stop["address"],
                 neighborhood=stop["neighborhood"],
                 customer_token=token,
@@ -128,6 +116,4 @@ def create_demo(
         "driver_token": drivers[0]["token"],
         "drivers": drivers,
         "customer_links": links,
-        "name": name,
-        "role": role,
     }

@@ -1,9 +1,19 @@
+from typing import Literal
+
 from fastapi import HTTPException
+from pydantic import BaseModel
 from sqlalchemy import select
 
 from backend.app.db.models import CaseEvent, Delivery, Run
 from backend.app.services.notes import note_text
 from backend.app.services.presenters import is_late
+
+
+class OrderInput(BaseModel):
+    """Move one stop up or down, or sort the route by accepted time."""
+
+    action: Literal["up", "down", "time"]
+    delivery_id: str | None = None
 
 
 def reorder(session, run_id, driver_id, action, delivery_id, actor):

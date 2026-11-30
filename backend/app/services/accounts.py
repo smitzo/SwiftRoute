@@ -22,15 +22,12 @@ from backend.app.db.models import (
     utcnow,
 )
 from backend.app.services.demo_data import example_day
+from backend.app.services.driver_notes import clock
 
 EMAIL = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s.]+")
 # An office plans at most this many deliveries a day in the shared demo database.
 DAY_LIMIT = 60
 PAST_DAYS, FUTURE_DAYS = 30, 90
-
-
-def clock(minute: int) -> str:
-    return f"{minute // 60:02d}:{minute % 60:02d}"
 
 
 def normalise_email(value: str) -> str:
@@ -71,18 +68,23 @@ def sign_up(session: Session, email: str, name: str, daily_limit: int) -> Accoun
     )
     if today >= daily_limit:
         raise HTTPException(429, "Today's sign-ups are used up. Please try again tomorrow.")
-    if account is None:
-        account = Account(email=email, name=name)
-        session.add(account)
-    account.name = name
-    account.signed_up_at = utcnow()
-    # The person's own name replaces whatever a dispatcher typed for them, everywhere.
-    session.execute(update(Driver).where(Driver.email == email).values(name=name))
-    session.execute(
-        update(Delivery).where(Delivery.customer_email == email).values(customer_name=name)
-    )
-    session.execute(update(Run).where(Run.owner_email == email).values(staff_name=name))
-    session.flush()
+    try:
+        if account is None:
+            account = Account(email=email, name=name)
+            session.add(account)
+        account.name = name
+        account.signed_up_at = utcnow()
+        # The person's own name replaces whatever a dispatcher typed for them, everywhere.
+        session.execute(update(Driver).where(Driver.email == email).values(name=name))
+        session.execute(
+            update(Delivery).where(Delivery.customer_email == email).values(customer_name=name)
+        )
+        session.execute(update(Run).where(Run.owner_email == email).values(staff_name=name))
+        session.flush()
+    except IntegrityError as exc:
+        # The same email signed up at the same moment (a double click).
+        session.rollback()
+        raise HTTPException(409, "This email already has an account. Sign in instead.") from exc
     return account
 
 
@@ -188,51 +190,53 @@ def add_delivery(session: Session, run: Run, details: dict) -> Delivery:
             f"{who}'s shift that day is {clock(shift[0])}–{clock(shift[1])}. "
             "Choose a time inside it.",
         )
-    customer = named_account(
-        session, details["customer_email"], details["customer_name"], "customer"
-    )
-    if driver is None:
-        person = named_account(session, driver_email, details["driver_name"], "driver")
-        driver = Driver(
-            run_id=run.id,
-            name=person.name,
-            email=person.email,
-            city=details["city"],
-            shift_start=shift[0],
-            shift_end=shift[1],
-            access_token=secrets.token_urlsafe(32),
-        )
-        session.add(driver)
-        session.flush()
-    last = session.scalar(
-        select(func.max(Delivery.position)).where(Delivery.driver_id == driver.id)
-    )
-    delivery = Delivery(
-        run_id=run.id,
-        driver_id=driver.id,
-        reference=next_reference(session, run),
-        customer_name=customer.name,
-        customer_email=customer.email,
-        address=details["address"],
-        neighborhood=details["area"],
-        customer_token=secrets.token_urlsafe(32),
-        planned_start=start,
-        planned_end=end,
-        accepted_start=start,
-        accepted_end=end,
-        position=(last + 1) if last is not None else 0,
-    )
-    session.add(delivery)
-    session.flush()
-    session.add(
-        CaseEvent(
-            run_id=run.id,
-            delivery_id=delivery.id,
-            kind="delivery_created",
-            payload={"reference": delivery.reference, "driver": driver.name},
-        )
-    )
+    # A double submit can race on the new account, the new driver or the next reference;
+    # whichever insert loses, the visitor gets a clear "try again" instead of a 500.
     try:
+        customer = named_account(
+            session, details["customer_email"], details["customer_name"], "customer"
+        )
+        if driver is None:
+            person = named_account(session, driver_email, details["driver_name"], "driver")
+            driver = Driver(
+                run_id=run.id,
+                name=person.name,
+                email=person.email,
+                city=details["city"],
+                shift_start=shift[0],
+                shift_end=shift[1],
+                access_token=secrets.token_urlsafe(32),
+            )
+            session.add(driver)
+            session.flush()
+        last = session.scalar(
+            select(func.max(Delivery.position)).where(Delivery.driver_id == driver.id)
+        )
+        delivery = Delivery(
+            run_id=run.id,
+            driver_id=driver.id,
+            reference=next_reference(session, run),
+            customer_name=customer.name,
+            customer_email=customer.email,
+            address=details["address"],
+            neighborhood=details["area"],
+            customer_token=secrets.token_urlsafe(32),
+            planned_start=start,
+            planned_end=end,
+            accepted_start=start,
+            accepted_end=end,
+            position=(last + 1) if last is not None else 0,
+        )
+        session.add(delivery)
+        session.flush()
+        session.add(
+            CaseEvent(
+                run_id=run.id,
+                delivery_id=delivery.id,
+                kind="delivery_created",
+                payload={"reference": delivery.reference, "driver": driver.name},
+            )
+        )
         session.commit()
     except IntegrityError as exc:
         session.rollback()

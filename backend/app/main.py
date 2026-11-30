@@ -1,3 +1,4 @@
+import threading
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -7,6 +8,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from backend.app.ai.client import OpenAIInterpreter
+from backend.app.ai.pipeline import interpret_each, requeue_interrupted
 from backend.app.api.routes.accounts import router as accounts_router
 from backend.app.api.routes.context import router as access_router
 from backend.app.api.routes.driver import router as driver_router
@@ -29,8 +31,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     engine = make_engine(settings.database_url)
 
     @asynccontextmanager
-    async def lifespan(_app):
+    async def lifespan(app):
         migrate(engine)
+        # Replies a restart interrupted are read again, without blocking startup.
+        interrupted = requeue_interrupted(app)
+        if interrupted:
+            threading.Thread(target=interpret_each, args=(app, interrupted), daemon=True).start()
         yield
         engine.dispose()
 

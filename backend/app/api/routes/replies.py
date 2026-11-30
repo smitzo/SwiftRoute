@@ -1,3 +1,5 @@
+import logging
+
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import select
@@ -11,6 +13,7 @@ from backend.app.services.presenters import delivery_view, iso
 from backend.app.services.route import route_progress
 
 router = APIRouter(prefix="/api")
+log = logging.getLogger("swiftroute.ai")
 
 
 class SendReply(BaseModel):
@@ -57,7 +60,11 @@ def draft(delivery_id: str, message_id: str, run: StaffRun, session: SessionDep,
         raise HTTPException(429, "The drafting limit is reached. Write the reply yourself.")
     try:
         result, usage = draft_reply(request.app.state.interpreter, context)
-    except InferenceUnavailable as exc:
+    except Exception as exc:
+        # Provider failures carry a category only; anything else is unexpected but must
+        # still leave staff with a clear way on, not a server error.
+        if not isinstance(exc, InferenceUnavailable):
+            log.exception("drafting failed unexpectedly message=%s", message.id)
         raise HTTPException(
             503, "Drafting is unavailable right now. Write the reply yourself."
         ) from exc

@@ -52,7 +52,8 @@ class DeliveryRecords:
 
 
 def aware(value):
-    return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value
+    """SQLite returns naive UTC datetimes; PostgreSQL returns aware ones."""
+    return value.replace(tzinfo=timezone.utc) if value and value.tzinfo is None else value
 
 
 def note_lines(session, delivery_id):

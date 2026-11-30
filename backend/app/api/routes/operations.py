@@ -1,4 +1,4 @@
-from typing import Literal
+from typing import Annotated
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field, field_validator, model_validator
@@ -12,14 +12,9 @@ from backend.app.services.attention import attention
 from backend.app.services.demo_data import minutes
 from backend.app.services.notes import DeliveryRecords, stage
 from backend.app.services.presenters import delivery_view, example_now, iso
-from backend.app.services.route import reorder
+from backend.app.services.route import OrderInput, reorder
 
 router = APIRouter(prefix="/api/operations")
-
-
-class OrderInput(BaseModel):
-    action: Literal["up", "down", "time"]
-    delivery_id: str | None = None
 
 
 class CompletionInput(BaseModel):
@@ -47,6 +42,10 @@ def clock_minute(value):
     return minute
 
 
+# Minutes of the day; a client sending raw numbers gets the same bounds as "HH:MM".
+Minute = Annotated[int, Field(ge=0, le=1440)]
+
+
 class NewDelivery(BaseModel):
     """A delivery a signed-in dispatcher adds; people are named by email."""
 
@@ -57,10 +56,10 @@ class NewDelivery(BaseModel):
     driver_email: str = Field(max_length=320)
     driver_name: str | None = Field(default=None, max_length=80)
     city: str = Field(default="Pune", min_length=2, max_length=80)
-    window_start: int | None = None
-    window_end: int | None = None
-    shift_start: int = 9 * 60
-    shift_end: int = 18 * 60
+    window_start: Minute | None = None
+    window_end: Minute | None = None
+    shift_start: Minute = 9 * 60
+    shift_end: Minute = 18 * 60
 
     @field_validator("customer_email", "driver_email")
     @classmethod

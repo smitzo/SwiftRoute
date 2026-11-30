@@ -1,5 +1,3 @@
-from typing import Literal
-
 from fastapi import APIRouter, HTTPException
 from pydantic import AwareDatetime, BaseModel, Field
 from sqlalchemy import select
@@ -7,14 +5,9 @@ from sqlalchemy import select
 from backend.app.api.auth import DriverAccess
 from backend.app.api.dependencies import SessionDep
 from backend.app.db.models import CaseEvent, Delivery, Run
-from backend.app.services.route import driver_stop_view, reorder
+from backend.app.services.route import OrderInput, driver_stop_view, reorder
 
 router = APIRouter(prefix="/api/driver")
-
-
-class DriverOrder(BaseModel):
-    action: Literal["up", "down", "time"]
-    delivery_id: str | None = None
 
 
 class Handover(BaseModel):
@@ -51,7 +44,7 @@ def driver_route(driver: DriverAccess, session: SessionDep):
 
 
 @router.post("/order")
-def driver_reorder(payload: DriverOrder, driver: DriverAccess, session: SessionDep):
+def driver_reorder(payload: OrderInput, driver: DriverAccess, session: SessionDep):
     reorder(session, driver.run_id, driver.id, payload.action, payload.delivery_id, "driver")
     return route_view(session, driver)
 

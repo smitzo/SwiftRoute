@@ -129,7 +129,7 @@ npm --prefix frontend run build    # type check, production build and offline sh
 | `DAILY_CALL_LIMIT`, `RUN_CALL_LIMIT`, `DELIVERY_CALL_LIMIT` | 100 / 20 / 6 model calls (reading replies and drafting answers); 0 disables them |
 | `DAILY_EXAMPLE_LIMIT` | 200 new examples per UTC day |
 | `DAILY_SIGNUP_LIMIT` | 200 new email accounts per UTC day; 0 turns sign-up off. Email offices are capped at 60 deliveries a day and open from 30 days back to 90 ahead |
-| `LIVE_EXAMPLE_CLOCK` | `true`: a new example day starts in progress at the current time (earlier stops delivered, one per route running late, demo stops moved ahead); outside 09:00-17:00 it runs on a demo clock from 11:30. Tests use fixed times |
+| `LIVE_EXAMPLE_CLOCK` | `true`: a new example day starts in progress at the current time (earlier stops delivered, one per route running late, demo stops moved ahead); outside 09:00-13:00 it runs on a demo clock from 11:30, so the stops that would fail are still ahead. Tests use fixed times |
 | `ALLOWED_ORIGINS`, `VITE_API_BASE_URL`, `SWIFTROUTE_API_TARGET`, `SWIFTROUTE_FRONTEND_PORT` | Development origins, browser API base and Vite proxy/port |
 
 Invalid settings fail at startup with the setting's name and never print credential values.

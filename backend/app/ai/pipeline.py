@@ -1,5 +1,5 @@
 import logging
-from datetime import timedelta, timezone
+from datetime import timedelta
 
 from sqlalchemy import select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -17,6 +17,7 @@ from backend.app.db.models import (
     Run,
     utcnow,
 )
+from backend.app.services.notes import aware
 
 MANUAL_REASONS = {
     "not_configured": "OpenAI is not configured. Review this reply manually.",
@@ -30,10 +31,6 @@ STALL_GRACE = timedelta(seconds=60)
 log = logging.getLogger("swiftroute.ai")
 
 
-def aware(value):
-    return value.replace(tzinfo=timezone.utc) if value and value.tzinfo is None else value
-
-
 def is_stalled(message, settings) -> bool:
     claimed = aware(message.ai_claimed_at or message.received_at)
     return (
@@ -44,10 +41,42 @@ def is_stalled(message, settings) -> bool:
 
 
 def is_retryable(message, settings) -> bool:
-    # Without a configured model a retry can only fall back to manual again.
-    return settings.ai_configured and (
-        message.ai_state == "manual" or is_stalled(message, settings)
+    # Without a configured model a manual reply stays manual, but a stalled one can still be
+    # retried: the retry settles it as manual review instead of leaving it "reading" forever.
+    return (message.ai_state == "manual" and settings.ai_configured) or is_stalled(
+        message, settings
     )
+
+
+def requeue_interrupted(app) -> list[str]:
+    """Replies a restart interrupted, set back to pending (one instance: none still runs).
+
+    Interpretation runs after the response, in the same process; a redeploy or a sleeping
+    free host can stop it between "pending" and "processed". Called once at startup.
+    """
+    with app.state.sessions() as session:
+        ids = list(
+            session.scalars(
+                select(Message.id).where(Message.ai_state.in_(("pending", "processing")))
+            )
+        )
+        if ids:
+            session.execute(
+                update(Message)
+                .where(Message.id.in_(ids), Message.ai_state == "processing")
+                .values(ai_state="pending", ai_claimed_at=None)
+            )
+            session.commit()
+            log.info("requeued interrupted interpretations count=%s", len(ids))
+    return ids
+
+
+def interpret_each(app, message_ids):
+    for message_id in message_ids:
+        try:
+            interpret_message(app, message_id)
+        except Exception:
+            log.exception("interpretation failed message=%s", message_id)
 
 
 def mark_manual(app, message_id, reason, call_state, claimed_at):
