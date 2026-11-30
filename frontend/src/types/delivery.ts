@@ -31,7 +31,7 @@ export type Driver = {
   shift_start: number;
   shift_end: number;
 };
-export type DriverLink = Driver & { id: string; token: string };
+export type DriverLink = Driver & { id: string; token: string; email?: string | null };
 export type Window = { start_minute: number; end_minute: number };
 export type WindowRequest = Window & { id: string; state: string };
 export type Delivery = {
@@ -84,10 +84,12 @@ export type Stops = {
   driver_token?: string | null;
   staff_name?: string | null;
   demo_clock?: string | null;
+  // Set when the office belongs to a signed-in email; empty for the one-click demo.
+  owner_email?: string | null;
   drivers?: DriverLink[];
   service_date: string;
   timezone: string;
-  driver: Driver;
+  driver: Driver | null;
   stops: Delivery[];
   completed: Delivery[];
 };

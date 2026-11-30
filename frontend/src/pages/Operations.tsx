@@ -1,13 +1,16 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight, Plus } from 'lucide-react';
 import { BrandMark } from '../components/Brand';
 import ConnectionStatus from '../components/ConnectionStatus';
+import Empty from '../components/Empty';
 import RoleBar from '../components/RoleBar';
 import Board from '../features/board/Board';
 import DeliveryForm from '../features/board/DeliveryForm';
 import DemoPhones from '../features/board/DemoPhones';
 import ListView from '../features/board/ListView';
+import NewDelivery from '../features/board/NewDelivery';
 import { stageOf } from '../features/board/stages';
+import { dayLabel, goToOffice, officeLink } from '../lib/account';
 import { api, driverLink, errorText } from '../lib/api';
 import type { Health, Stops } from '../types/delivery';
 import { confirmedSnapshot, useCachedRecord } from '../hooks/useCachedRecord';
@@ -28,6 +31,7 @@ export default function Operations({ token }: { token: string }) {
   const [city, setCity] = useState('');
   const [driverId, setDriverId] = useState('');
   const [phones, setPhones] = useState(() => window.innerWidth >= 1280);
+  const [adding, setAdding] = useState(false);
   const refresh = useCallback(async () => {
     setError('');
     try {
@@ -71,6 +75,22 @@ export default function Operations({ token }: { token: string }) {
       setDemoNote(errorText(e));
     } finally {
       setDemoBusy(false);
+    }
+  }
+  // An office of a signed-in email: deliveries are added by hand, one office per day.
+  const account = Boolean(data?.owner_email);
+  const today = data
+    ? new Date().toLocaleDateString('en-CA', { timeZone: data.timezone })
+    : new Date().toLocaleDateString('en-CA');
+  async function goToDay(by: number) {
+    if (!data) return;
+    const next = new Date(data.service_date + 'T12:00:00');
+    next.setDate(next.getDate() + by);
+    try {
+      const office = await officeLink(next.toLocaleDateString('en-CA'));
+      goToOffice(office.token);
+    } catch (e) {
+      setError(errorText(e));
     }
   }
   const all = [...(data?.stops || []), ...(data?.completed || [])];
@@ -132,14 +152,28 @@ export default function Operations({ token }: { token: string }) {
             savedAt={savedAt}
             onRefresh={() => void refresh()}
           />
-          <button
-            className="btn btn-primary btn-small"
-            disabled={demoBusy || !readyToWrite}
-            onClick={() => void testDemo()}
-            title="Adds six fictional customer replies to this day's deliveries"
-          >
-            {demoBusy ? 'Adding…' : 'Test demo'}
-          </button>
+          {account ? (
+            <button
+              className="btn btn-primary btn-small"
+              disabled={!readyToWrite}
+              onClick={() => {
+                setOpen(null);
+                setAdding(true);
+              }}
+            >
+              <Plus size={14} />
+              New delivery
+            </button>
+          ) : (
+            <button
+              className="btn btn-primary btn-small"
+              disabled={demoBusy || !readyToWrite}
+              onClick={() => void testDemo()}
+              title="Adds six fictional customer replies to this day's deliveries"
+            >
+              {demoBusy ? 'Adding…' : 'Test demo'}
+            </button>
+          )}
           {data?.driver_token && (
             <a
               className="btn btn-small"
@@ -158,8 +192,8 @@ export default function Operations({ token }: { token: string }) {
           >
             Phones
           </button>
-          <a className="btn btn-ghost btn-small" href="/">
-            New example
+          <a className="btn btn-ghost btn-small" href={account ? '/' : '/?demo'}>
+            {account ? 'Your account' : 'New example'}
           </a>
         </div>
       </header>
@@ -197,10 +231,22 @@ export default function Operations({ token }: { token: string }) {
             <strong>Deliveries</strong>
           )}
         </div>
-        {data && !current && (
+        {data && !current && !adding && (
           <div className="cp-row">
             <div className="search" role="search">
-              <span className="facet">Today</span>
+              {account ? (
+                <span className="facet day-switch">
+                  <button aria-label="Previous day" onClick={() => void goToDay(-1)}>
+                    ‹
+                  </button>
+                  {dayLabel(data.service_date, today)}
+                  <button aria-label="Next day" onClick={() => void goToDay(1)}>
+                    ›
+                  </button>
+                </span>
+              ) : (
+                <span className="facet">Today</span>
+              )}
               {todoOnly && (
                 <span className="facet">
                   To approve
@@ -298,7 +344,20 @@ export default function Operations({ token }: { token: string }) {
 
       <div className={`workspace ${phones ? 'with-phones' : ''}`}>
         <main className="view">
-          {data && !current && (
+          {data && !current && !adding && account && (
+            <ol className="guide" aria-label="Try it">
+              <li>
+                <b>1</b> Press New delivery and name the customer and driver by email
+              </li>
+              <li>
+                <b>2</b> The customer replies from their account or the Phones column
+              </li>
+              <li>
+                <b>3</b> Tick what the driver needs; it appears on their route
+              </li>
+            </ol>
+          )}
+          {data && !current && !adding && !account && (
             <ol className="guide" aria-label="Try it">
               <li>
                 <b>1</b> Reply as the customer on their phone, or press Test demo
@@ -326,7 +385,22 @@ export default function Operations({ token }: { token: string }) {
               Opening today’s deliveries…
             </p>
           )}
+          {data && adding && (
+            <NewDelivery
+              token={token}
+              day={data.service_date}
+              today={today}
+              drivers={data.drivers ?? []}
+              onCancel={() => setAdding(false)}
+              onAdded={async (id) => {
+                await refresh();
+                setAdding(false);
+                setOpen(id);
+              }}
+            />
+          )}
           {data &&
+            !adding &&
             (current ? (
               readyToWrite ? (
                 <DeliveryForm
@@ -344,8 +418,19 @@ export default function Operations({ token }: { token: string }) {
               )
             ) : (
               <>
-                {shown.length === 0 && (
-                  <p className="muted">No deliveries match. Clear the search or the filter.</p>
+                {all.length === 0 ? (
+                  <div className="panel">
+                    <Empty
+                      title={`No deliveries ${dayLabel(data.service_date, today).toLowerCase()} yet`}
+                    >
+                      Press New delivery to add one. The driver and the customer see it as soon as
+                      they sign in with the emails you enter.
+                    </Empty>
+                  </div>
+                ) : (
+                  shown.length === 0 && (
+                    <p className="muted">No deliveries match. Clear the search or the filter.</p>
+                  )
                 )}
                 {view === 'kanban' ? (
                   <Board deliveries={shown} onOpen={setOpen} />
@@ -355,7 +440,7 @@ export default function Operations({ token }: { token: string }) {
               </>
             ))}
         </main>
-        {phones && data && all.length > 0 && (
+        {phones && data && all.length > 0 && !adding && (
           <DemoPhones
             token={token}
             deliveryId={current?.id ?? (all.find((d) => d.reference === 'SR-142') ?? all[0]).id}

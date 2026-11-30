@@ -133,3 +133,41 @@
     grid-column: 1;
   }
 }
+
+/* Office of an email account: day switcher and the New delivery form. */
+.day-switch {
+  gap: 2px;
+}
+.day-switch button {
+  padding: 0 5px;
+  font-size: var(--type-body);
+  line-height: 1;
+}
+.new-delivery {
+  max-width: 760px;
+}
+.new-delivery legend {
+  margin-bottom: 8px;
+  font-size: var(--type-small);
+  font-weight: 600;
+}
+.new-delivery legend small {
+  font-weight: 400;
+  color: var(--muted);
+}
+.new-delivery fieldset {
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.day-field {
+  max-width: 260px;
+}
+.time-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 140px));
+  gap: 10px;
+}
+.new-delivery-note {
+  align-self: end;
+  font-size: var(--type-small);
+}

@@ -118,6 +118,8 @@ def customer_view(session, delivery):
         "neighborhood": delivery.neighborhood,
         "status": delivery.status,
         "service_date": run.service_date,
+        # The office's timezone, so "today" means the delivery day wherever the customer is.
+        "timezone": run.timezone,
         "accepted_start": delivery.accepted_start,
         "accepted_end": delivery.accepted_end,
         "late": is_late(run, delivery),
